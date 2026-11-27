@@ -20,8 +20,12 @@ export const exigirAdmin = cache(async (): Promise<Administrador> => {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) redirect("/login");
 
-  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (aal?.currentLevel !== "aal2") redirect("/login");
+  // Verificação em duas etapas: obrigatória, a não ser que o admin desligue em Configurações.
+  const [{ data: aal }, { data: cfg2fa }] = await Promise.all([
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+    supabase.from("config_app").select("valor").eq("chave", "admin_2fa").maybeSingle(),
+  ]);
+  if (cfg2fa?.valor !== "false" && aal?.currentLevel !== "aal2") redirect("/login");
 
   const { data: perfil } = await supabase
     .from("perfis")

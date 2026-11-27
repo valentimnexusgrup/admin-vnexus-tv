@@ -42,6 +42,8 @@ export function FormLogin({ erroInicial }: { erroInicial: string }) {
 
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     if (aal?.currentLevel === "aal2") return entrar();
+    const { data: cfg2fa } = await supabase.from("config_app").select("valor").eq("chave", "admin_2fa").maybeSingle();
+    if (cfg2fa?.valor === "false") return entrar(); // desligada em Configurações
 
     const { data: fatores } = await supabase.auth.mfa.listFactors();
     const verificado = fatores?.totp.find((f) => f.status === "verified");
