@@ -1,0 +1,774 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1"
+  }
+  public: {
+    Tables: {
+      aparelhos: {
+        Row: {
+          assistindo_agora: boolean
+          ativo: boolean
+          criado_em: string
+          device_id: string
+          id: string
+          modelo: string | null
+          nome: string
+          plataforma: string
+          push_token: string | null
+          ultimo_acesso: string
+          usuario_id: string
+          versao_app: string | null
+        }
+        Insert: {
+          assistindo_agora?: boolean
+          ativo?: boolean
+          criado_em?: string
+          device_id: string
+          id?: string
+          modelo?: string | null
+          nome?: string
+          plataforma?: string
+          push_token?: string | null
+          ultimo_acesso?: string
+          usuario_id: string
+          versao_app?: string | null
+        }
+        Update: {
+          assistindo_agora?: boolean
+          ativo?: boolean
+          criado_em?: string
+          device_id?: string
+          id?: string
+          modelo?: string | null
+          nome?: string
+          plataforma?: string
+          push_token?: string | null
+          ultimo_acesso?: string
+          usuario_id?: string
+          versao_app?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aparelhos_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "painel_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aparelhos_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      avisos: {
+        Row: {
+          criado_em: string
+          enviar_push: boolean
+          fim: string | null
+          id: string
+          inicio: string
+          mensagem: string
+          publico: string
+          tipo: string
+          titulo: string
+          usuario_id: string | null
+        }
+        Insert: {
+          criado_em?: string
+          enviar_push?: boolean
+          fim?: string | null
+          id?: string
+          inicio?: string
+          mensagem: string
+          publico?: string
+          tipo?: string
+          titulo: string
+          usuario_id?: string | null
+        }
+        Update: {
+          criado_em?: string
+          enviar_push?: boolean
+          fim?: string | null
+          id?: string
+          inicio?: string
+          mensagem?: string
+          publico?: string
+          tipo?: string
+          titulo?: string
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "avisos_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "painel_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "avisos_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      config_app: {
+        Row: {
+          atualizado_em: string
+          chave: string
+          valor: string
+        }
+        Insert: {
+          atualizado_em?: string
+          chave: string
+          valor?: string
+        }
+        Update: {
+          atualizado_em?: string
+          chave?: string
+          valor?: string
+        }
+        Relationships: []
+      }
+      favoritos: {
+        Row: {
+          conteudo: string
+          criado_em: string
+          lista_id: string
+          tipo: string
+          usuario_id: string
+        }
+        Insert: {
+          conteudo: string
+          criado_em?: string
+          lista_id: string
+          tipo: string
+          usuario_id: string
+        }
+        Update: {
+          conteudo?: string
+          criado_em?: string
+          lista_id?: string
+          tipo?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "favoritos_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "painel_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "favoritos_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      listas: {
+        Row: {
+          ativo: boolean
+          atualizado_em: string
+          epg_url: string | null
+          id: string
+          login: string | null
+          nome: string
+          origem: string
+          senha: string | null
+          tipo: string
+          url_servidor: string
+          usuario_id: string
+        }
+        Insert: {
+          ativo?: boolean
+          atualizado_em?: string
+          epg_url?: string | null
+          id?: string
+          login?: string | null
+          nome: string
+          origem?: string
+          senha?: string | null
+          tipo: string
+          url_servidor: string
+          usuario_id: string
+        }
+        Update: {
+          ativo?: boolean
+          atualizado_em?: string
+          epg_url?: string | null
+          id?: string
+          login?: string | null
+          nome?: string
+          origem?: string
+          senha?: string | null
+          tipo?: string
+          url_servidor?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listas_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "painel_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listas_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mensalidades: {
+        Row: {
+          atualizado_em: string
+          plano_id: string | null
+          tolerancia_dias: number
+          usuario_id: string
+          vencimento: string
+        }
+        Insert: {
+          atualizado_em?: string
+          plano_id?: string | null
+          tolerancia_dias?: number
+          usuario_id: string
+          vencimento?: string
+        }
+        Update: {
+          atualizado_em?: string
+          plano_id?: string | null
+          tolerancia_dias?: number
+          usuario_id?: string
+          vencimento?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mensalidades_plano_id_fkey"
+            columns: ["plano_id"]
+            isOneToOne: false
+            referencedRelation: "planos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mensalidades_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: true
+            referencedRelation: "painel_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mensalidades_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: true
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pagamentos: {
+        Row: {
+          forma: string
+          id: string
+          observacoes: string | null
+          pago_em: string
+          periodo_ate: string | null
+          plano_id: string | null
+          registrado_por: string | null
+          usuario_id: string
+          valor: number
+        }
+        Insert: {
+          forma?: string
+          id?: string
+          observacoes?: string | null
+          pago_em?: string
+          periodo_ate?: string | null
+          plano_id?: string | null
+          registrado_por?: string | null
+          usuario_id: string
+          valor?: number
+        }
+        Update: {
+          forma?: string
+          id?: string
+          observacoes?: string | null
+          pago_em?: string
+          periodo_ate?: string | null
+          plano_id?: string | null
+          registrado_por?: string | null
+          usuario_id?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pagamentos_plano_id_fkey"
+            columns: ["plano_id"]
+            isOneToOne: false
+            referencedRelation: "planos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pagamentos_registrado_por_fkey"
+            columns: ["registrado_por"]
+            isOneToOne: false
+            referencedRelation: "painel_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pagamentos_registrado_por_fkey"
+            columns: ["registrado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pagamentos_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "painel_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pagamentos_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      perfis: {
+        Row: {
+          aprovado_em: string | null
+          aprovado_por: string | null
+          criado_em: string
+          id: string
+          motivo_bloqueio: string | null
+          nome: string
+          observacoes: string | null
+          papel: string
+          status: string
+          usuario: string
+          whatsapp: string
+        }
+        Insert: {
+          aprovado_em?: string | null
+          aprovado_por?: string | null
+          criado_em?: string
+          id: string
+          motivo_bloqueio?: string | null
+          nome?: string
+          observacoes?: string | null
+          papel?: string
+          status?: string
+          usuario: string
+          whatsapp?: string
+        }
+        Update: {
+          aprovado_em?: string | null
+          aprovado_por?: string | null
+          criado_em?: string
+          id?: string
+          motivo_bloqueio?: string | null
+          nome?: string
+          observacoes?: string | null
+          papel?: string
+          status?: string
+          usuario?: string
+          whatsapp?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "perfis_aprovado_por_fkey"
+            columns: ["aprovado_por"]
+            isOneToOne: false
+            referencedRelation: "painel_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "perfis_aprovado_por_fkey"
+            columns: ["aprovado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      planos: {
+        Row: {
+          ativo: boolean
+          criado_em: string
+          dias: number
+          id: string
+          nome: string
+          preco: number
+          telas_simultaneas: number
+        }
+        Insert: {
+          ativo?: boolean
+          criado_em?: string
+          dias?: number
+          id?: string
+          nome: string
+          preco?: number
+          telas_simultaneas?: number
+        }
+        Update: {
+          ativo?: boolean
+          criado_em?: string
+          dias?: number
+          id?: string
+          nome?: string
+          preco?: number
+          telas_simultaneas?: number
+        }
+        Relationships: []
+      }
+      progresso: {
+        Row: {
+          atualizado_em: string
+          concluido: boolean
+          conteudo: string
+          duracao_ms: number
+          lista_id: string
+          posicao_ms: number
+          usuario_id: string
+        }
+        Insert: {
+          atualizado_em?: string
+          concluido?: boolean
+          conteudo: string
+          duracao_ms?: number
+          lista_id: string
+          posicao_ms?: number
+          usuario_id: string
+        }
+        Update: {
+          atualizado_em?: string
+          concluido?: boolean
+          conteudo?: string
+          duracao_ms?: number
+          lista_id?: string
+          posicao_ms?: number
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "progresso_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "painel_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "progresso_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      mensalidades_status: {
+        Row: {
+          dias_restantes: number | null
+          plano_id: string | null
+          plano_nome: string | null
+          status: string | null
+          telas_simultaneas: number | null
+          tolerancia_dias: number | null
+          usuario_id: string | null
+          vencimento: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mensalidades_plano_id_fkey"
+            columns: ["plano_id"]
+            isOneToOne: false
+            referencedRelation: "planos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mensalidades_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: true
+            referencedRelation: "painel_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mensalidades_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: true
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      painel_usuarios: {
+        Row: {
+          aparelhos_ativos: number | null
+          aprovado_em: string | null
+          criado_em: string | null
+          dias_restantes: number | null
+          id: string | null
+          motivo_bloqueio: string | null
+          nome: string | null
+          papel: string | null
+          plano_id: string | null
+          plano_nome: string | null
+          status: string | null
+          status_mensalidade: string | null
+          telas_simultaneas: number | null
+          tem_lista_admin: boolean | null
+          tolerancia_dias: number | null
+          ultimo_acesso: string | null
+          usuario: string | null
+          vencimento: string | null
+          whatsapp: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mensalidades_plano_id_fkey"
+            columns: ["plano_id"]
+            isOneToOne: false
+            referencedRelation: "planos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Functions: {
+      admin_aprovar_usuario: {
+        Args: {
+          p_plano_id?: string
+          p_tolerancia_dias?: number
+          p_usuario_id: string
+          p_vencimento?: string
+        }
+        Returns: Json
+      }
+      admin_atualizar_lista: { Args: { p_usuario_id: string }; Returns: Json }
+      admin_bloquear_usuario: {
+        Args: { p_motivo?: string; p_usuario_id: string }
+        Returns: Json
+      }
+      admin_definir_lista: {
+        Args: {
+          p_epg_url?: string
+          p_login?: string
+          p_nome: string
+          p_senha?: string
+          p_tipo: string
+          p_url_servidor: string
+          p_usuario_id: string
+        }
+        Returns: Json
+      }
+      admin_definir_mensalidade: {
+        Args: {
+          p_plano_id?: string
+          p_tolerancia_dias?: number
+          p_usuario_id: string
+          p_vencimento?: string
+        }
+        Returns: Json
+      }
+      admin_desconectar_aparelho: {
+        Args: { p_aparelho_id: string }
+        Returns: Json
+      }
+      admin_reativar_aparelho: {
+        Args: { p_aparelho_id: string }
+        Returns: Json
+      }
+      admin_recusar_usuario: {
+        Args: { p_motivo?: string; p_usuario_id: string }
+        Returns: Json
+      }
+      admin_registrar_pagamento: {
+        Args: {
+          p_forma?: string
+          p_observacoes?: string
+          p_pago_em?: string
+          p_plano_id?: string
+          p_usuario_id: string
+          p_valor: number
+        }
+        Returns: Json
+      }
+      admin_remover_lista: { Args: { p_usuario_id: string }; Returns: Json }
+      calcular_status_mensalidade: {
+        Args: {
+          p_dias_aviso: number
+          p_tolerancia: number
+          p_vencimento: string
+        }
+        Returns: string
+      }
+      config_int: {
+        Args: { p_chave: string; p_padrao: number }
+        Returns: number
+      }
+      exigir_admin: { Args: never; Returns: undefined }
+      hoje_br: { Args: never; Returns: string }
+      is_admin: { Args: never; Returns: boolean }
+      usuario_disponivel: { Args: { p_usuario: string }; Returns: boolean }
+      usuario_vencendo: { Args: { p_usuario_id: string }; Returns: boolean }
+      verificar_acesso: { Args: { p_device_id?: string }; Returns: Json }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const
