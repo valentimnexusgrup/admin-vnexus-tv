@@ -1,0 +1,17 @@
+import type { NomeIcone } from "@/components/icones";
+
+/** Itens do menu na ordem do protótipo (AMENU) com as rotas (AURL). */
+export const MENU: { chave: string; rotulo: string; icone: NomeIcone; rota: string }[] = [
+  { chave: "dash", rotulo: "Visão geral", icone: "grid", rota: "/" },
+  { chave: "users", rotulo: "Usuários", icone: "user", rota: "/usuarios" },
+  { chave: "pending", rotulo: "Cadastros pendentes", icone: "bell", rota: "/cadastros" },
+  { chave: "payments", rotulo: "Mensalidades", icone: "refresh", rota: "/mensalidades" },
+  { chave: "lists", rotulo: "Listas enviadas", icone: "list", rota: "/listas" },
+  { chave: "notices", rotulo: "Avisos no app", icone: "info", rota: "/avisos" },
+  { chave: "plans", rotulo: "Planos", icone: "hd", rota: "/planos" },
+  { chave: "config", rotulo: "Configurações do app", icone: "gear", rota: "/configuracoes" },
+];
+
+export function itemDaRota(pathname: string) {
+  return MENU.find((m) => (m.rota === "/" ? pathname === "/" : pathname.startsWith(m.rota))) ?? MENU[0];
+}

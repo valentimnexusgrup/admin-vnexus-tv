@@ -17,6 +17,8 @@ body{min-height:100vh;overflow-x:hidden}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 input,select,textarea{font:inherit;color:inherit}
 .logo{display:block;object-fit:contain;flex:none;user-select:none;-webkit-user-drag:none}
+a{color:inherit;text-decoration:none}
+.me{cursor:pointer}
 
 /* ---------- utilitários do protótipo ---------- */
 .ico{width:22px;height:22px;flex:none}
@@ -38,11 +40,11 @@ input,select,textarea{font:inherit;color:inherit}
 .aside{width:250px;flex:none;background:#0e0d16;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px}
 .atag{text-align:center;font-size:9.5px;letter-spacing:.2em;color:var(--mu);margin-bottom:18px}
 .aside nav{display:flex;flex-direction:column;gap:3px}
-.aside nav button{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:11px;color:#b3adcb;font-size:13.5px;text-align:left}
-.aside nav button span{flex:1}
-.aside nav button:hover{background:rgba(255,255,255,.04)}
-.aside nav button.on{background:color-mix(in srgb,var(--acc) 16%,transparent);color:#fff;font-weight:600}
-.aside nav button.on svg{color:var(--acc)}
+.aside nav :is(button,a){display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:11px;color:#b3adcb;font-size:13.5px;text-align:left}
+.aside nav :is(button,a) span{flex:1}
+.aside nav :is(button,a):hover{background:rgba(255,255,255,.04)}
+.aside nav :is(button,a).on{background:color-mix(in srgb,var(--acc) 16%,transparent);color:#fff;font-weight:600}
+.aside nav :is(button,a).on svg{color:var(--acc)}
 .aside nav em{font-style:normal;font-size:11px;padding:2px 8px;border-radius:20px;background:rgba(255,255,255,.08);color:#cfc9e6}
 .aside nav em.hot{background:var(--acc);color:#fff}
 .aside .sp{flex:1}
