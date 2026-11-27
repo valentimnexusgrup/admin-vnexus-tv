@@ -54,3 +54,14 @@ export async function registrarPagamento(
   const venc = (data as { vencimento?: string } | null)?.vencimento;
   return { ok: true, mensagem: `Pagamento registrado · @${perfil.usuario} vence em ${fmtD(venc)}` };
 }
+
+/** Recusa um cadastro (marca como recusado; a conta não é apagada). */
+export async function recusarCadastro(usuarioId: string): Promise<Resultado> {
+  await exigirAdmin();
+  const sb = await criarClienteServidor();
+  const { data: perfil } = await sb.from("perfis").select("usuario").eq("id", usuarioId).maybeSingle();
+  const { error } = await sb.rpc("admin_recusar_usuario", { p_usuario_id: usuarioId });
+  if (error) return falha(error, "Não foi possível recusar.");
+  revalidatePath("/", "layout");
+  return { ok: true, mensagem: `Cadastro de @${perfil?.usuario ?? ""} recusado` };
+}
