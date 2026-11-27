@@ -1,0 +1,53 @@
+# ===== Documentos locais do projeto (ficam só na máquina do Eliel) =====
+# Protótipo, prompts, status oficial, schema, dúvidas, prints de comparação etc.
+/docs/
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+
+# ===== Segredos =====
+.env
+.env*.local
+.env.development
+.env.production
+!.env.example
+
+# ===== Next.js / Node =====
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+/.next/
+/out/
+/build
+/coverage
+next-env.d.ts
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ===== Vercel / Supabase =====
+.vercel
+supabase/.temp/
+supabase/.branches/
+
+# ===== Sistema / editores =====
+.DS_Store
+Thumbs.db
+desktop.ini
+*.pem
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# ===== Reforço: outros segredos =====
+.env.*
+!.env.example
+*.key
+*.p12
+*.pfx
+credentials*.json
+secrets*.json
+service-account*.json
