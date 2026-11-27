@@ -139,7 +139,7 @@ export function FichaUsuario({ diasAviso }: { diasAviso: number }) {
               <b>{u.lista.temLogin ? "•••••• / ••••••" : "—"}</b>
             </div>
             <div className="two" style={{ marginTop: 8 }}>
-              <button className="abtn sm ghost" onClick={() => router.push(`/listas?u=${encodeURIComponent(u.usuario)}`)}>
+              <button className="abtn sm ghost" onClick={() => router.push(`/listas?para=${encodeURIComponent(u.usuario)}`)}>
                 Trocar lista
               </button>
               <button className="abtn sm ghost danger" disabled={pendente} onClick={() => executar(() => removerLista(u.id))}>
@@ -152,7 +152,7 @@ export function FichaUsuario({ diasAviso }: { diasAviso: number }) {
             <p className="adesc" style={{ margin: "0 0 8px" }}>
               Este usuário usa só a própria lista.
             </p>
-            <button className="abtn sm" onClick={() => router.push(`/listas?u=${encodeURIComponent(u.usuario)}`)}>
+            <button className="abtn sm" onClick={() => router.push(`/listas?para=${encodeURIComponent(u.usuario)}`)}>
               <Icone nome="plus" s />
               Enviar uma lista
             </button>
