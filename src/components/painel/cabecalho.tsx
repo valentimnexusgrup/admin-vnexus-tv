@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icone } from "@/components/icones";
 import { itemDaRota } from "@/lib/menu";
+import { useMenuMovel } from "@/components/painel/casca";
 
 type Props = {
   dataExtenso: string;
@@ -14,8 +15,12 @@ type Props = {
 
 export function Cabecalho({ dataExtenso, manutencao, pendentes, urlApp }: Props) {
   const pathname = usePathname();
+  const { abrir } = useMenuMovel();
   return (
     <header className="ahead">
+      <button className="aicon amenu-btn" onClick={abrir} aria-label="Abrir menu">
+        <Icone nome="list" s />
+      </button>
       <div>
         <h1>{itemDaRota(pathname).rotulo}</h1>
         <span>{dataExtenso}</span>

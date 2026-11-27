@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Icone } from "@/components/icones";
 import { MENU, itemDaRota } from "@/lib/menu";
 import { criarClienteNavegador } from "@/lib/supabase/client";
+import { useMenuMovel } from "@/components/painel/casca";
 
 type Props = {
   usuarios: number;
@@ -16,6 +17,7 @@ export function MenuLateral({ usuarios, pendentes, admin }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const atual = itemDaRota(pathname).chave;
+  const { fechar } = useMenuMovel();
   const cnt: Record<string, number> = { users: usuarios, pending: pendentes };
   const iniciais =
     admin.nome
@@ -40,7 +42,7 @@ export function MenuLateral({ usuarios, pendentes, admin }: Props) {
       <div className="atag">PAINEL ADMINISTRATIVO</div>
       <nav>
         {MENU.map((m) => (
-          <Link key={m.chave} href={m.rota} className={atual === m.chave ? "on" : ""}>
+          <Link key={m.chave} href={m.rota} className={atual === m.chave ? "on" : ""} onClick={fechar}>
             <Icone nome={m.icone} s />
             <span>{m.rotulo}</span>
             {cnt[m.chave] ? <em className={m.chave === "pending" ? "hot" : ""}>{cnt[m.chave]}</em> : null}

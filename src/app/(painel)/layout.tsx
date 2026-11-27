@@ -7,6 +7,7 @@ import { ProvedorModalPagamento } from "@/components/painel/modal-pagamento";
 import { carregarConfig, carregarPlanos, carregarUsuarios, cfgInt, liberados } from "@/lib/dados";
 import { FichaUsuario } from "@/components/painel/ficha-usuario";
 import { Suspense } from "react";
+import { CascaPainel } from "@/components/painel/casca";
 
 function dataPorExtenso() {
   return new Intl.DateTimeFormat("pt-BR", {
@@ -26,7 +27,7 @@ export default async function LayoutPainel({ children }: LayoutProps<"/">) {
   const nPend = todos.filter((u) => u.status === "pendente").length;
 
   return (
-    <div className="adm">
+    <CascaPainel>
       <ProvedorToast>
         <ProvedorModalPagamento
           usuarios={lib.map((u) => ({ id: u.id, usuario: u.usuario, nome: u.nome, plano_id: u.plano_id }))}
@@ -52,6 +53,6 @@ export default async function LayoutPainel({ children }: LayoutProps<"/">) {
         </div>
         </ProvedorModalPagamento>
       </ProvedorToast>
-    </div>
+    </CascaPainel>
   );
 }
