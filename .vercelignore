@@ -1,0 +1,12 @@
+# Documentos locais do Eliel: nunca vão para a Vercel
+docs/
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+# Segredos e arquivos de build
+.env
+.env.*
+!.env.example
+.next/
+node_modules/
+supabase/.temp/
