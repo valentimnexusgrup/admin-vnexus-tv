@@ -1,4 +1,7 @@
-@import "tailwindcss";
+/* Tailwind sem o preflight: o reset é o do protótipo (abaixo), para ficar idêntico. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
 
 /* =====================================================================
    Tema VNEXUS TV — valores copiados do protótipo aprovado
