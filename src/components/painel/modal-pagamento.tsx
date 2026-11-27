@@ -71,6 +71,7 @@ function Modal({
       if (r.ok) {
         fechar();
         toast(r.mensagem);
+        window.dispatchEvent(new Event("painel:atualizar"));
       } else toast(r.erro);
     });
   }

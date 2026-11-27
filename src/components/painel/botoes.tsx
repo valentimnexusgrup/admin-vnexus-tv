@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Icone, IconeWhatsApp } from "@/components/icones";
 import { useToast } from "@/components/painel/toast";
 import { useModalPagamento } from "@/components/painel/modal-pagamento";
@@ -104,8 +104,9 @@ export function LinhaUsuario({
   children: ReactNode;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   return (
-    <tr className={className} onClick={() => router.push(`/usuarios?u=${encodeURIComponent(usuario)}`)}>
+    <tr className={className} onClick={() => router.push(`${pathname}?u=${encodeURIComponent(usuario)}`)}>
       {children}
     </tr>
   );

@@ -1,11 +1,12 @@
 import { exigirAdmin } from "@/lib/auth";
-import { criarClienteServidor } from "@/lib/supabase/server";
 import { MenuLateral } from "@/components/painel/menu-lateral";
 import { Cabecalho } from "@/components/painel/cabecalho";
 import { ProvedorToast } from "@/components/painel/toast";
 import { TempoReal } from "@/components/painel/tempo-real";
 import { ProvedorModalPagamento } from "@/components/painel/modal-pagamento";
-import { carregarPlanos, carregarUsuarios, liberados } from "@/lib/dados";
+import { carregarConfig, carregarPlanos, carregarUsuarios, cfgInt, liberados } from "@/lib/dados";
+import { FichaUsuario } from "@/components/painel/ficha-usuario";
+import { Suspense } from "react";
 
 function dataPorExtenso() {
   return new Intl.DateTimeFormat("pt-BR", {
@@ -19,13 +20,8 @@ function dataPorExtenso() {
 
 export default async function LayoutPainel({ children }: LayoutProps<"/">) {
   const admin = await exigirAdmin();
-  const sb = await criarClienteServidor();
 
-  const [todos, planos, manut] = await Promise.all([
-    carregarUsuarios(),
-    carregarPlanos(),
-    sb.from("config_app").select("valor").eq("chave", "manutencao").maybeSingle(),
-  ]);
+  const [todos, planos, cfg] = await Promise.all([carregarUsuarios(), carregarPlanos(), carregarConfig()]);
   const lib = liberados(todos);
   const nPend = todos.filter((u) => u.status === "pendente").length;
 
@@ -42,7 +38,7 @@ export default async function LayoutPainel({ children }: LayoutProps<"/">) {
           <main className="amain">
             <Cabecalho
               dataExtenso={dataPorExtenso()}
-              manutencao={manut.data?.valor === "true"}
+              manutencao={cfg.manutencao === "true"}
               pendentes={nPend}
               urlApp={process.env.NEXT_PUBLIC_URL_APP ?? ""}
             />
@@ -50,6 +46,9 @@ export default async function LayoutPainel({ children }: LayoutProps<"/">) {
               {children}
             </div>
           </main>
+          <Suspense>
+            <FichaUsuario diasAviso={cfgInt(cfg, "dias_aviso_vencimento", 3)} />
+          </Suspense>
         </div>
         </ProvedorModalPagamento>
       </ProvedorToast>

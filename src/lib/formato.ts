@@ -95,3 +95,26 @@ export const NOME_PLATAFORMA: Record<string, string> = {
 export function haMs(ms: number): string {
   return new Date(Date.now() - ms).toISOString();
 }
+
+/** Tipo da lista como aparece no painel (ltag do protótipo). */
+export const NOME_TIPO_LISTA: Record<string, string> = { xtream: "Xtream", m3u: "M3U", mac: "Portal MAC" };
+
+/** Servidor mascarado (ex.: http://••••••.com:8080). Nunca mostra o endereço real. */
+export function mascararServidor(url: string): string {
+  try {
+    const u = new URL(url.includes("://") ? url : "http://" + url);
+    const partes = u.hostname.split(".");
+    const fim = partes.length > 1 ? "." + partes[partes.length - 1] : "";
+    return `${u.protocol}//••••••${fim}${u.port ? ":" + u.port : ""}`;
+  } catch {
+    return "••••••";
+  }
+}
+
+/** "hoje, 21:40" · "ontem, 21:40" · "25/11/2026, 21:40" (fuso de Brasília). */
+export function quando(ts: string, hoje = hojeISO()): string {
+  const dia = diaISO(ts);
+  const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" }).format(new Date(ts));
+  const d = difDias(dia, hoje);
+  return (d === 0 ? "hoje" : d === 1 ? "ontem" : fmtD(dia)) + ", " + hora;
+}
