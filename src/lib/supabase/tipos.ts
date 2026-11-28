@@ -146,6 +146,54 @@ export type Database = {
         }
         Relationships: []
       }
+      exclusoes: {
+        Row: {
+          excluido_em: string
+          excluido_por: string | null
+          id: string
+          nome: string
+          pagamentos_apagados: boolean
+          pagamentos_qtd: number
+          pagamentos_valor: number
+          usuario: string
+        }
+        Insert: {
+          excluido_em?: string
+          excluido_por?: string | null
+          id?: string
+          nome?: string
+          pagamentos_apagados: boolean
+          pagamentos_qtd?: number
+          pagamentos_valor?: number
+          usuario: string
+        }
+        Update: {
+          excluido_em?: string
+          excluido_por?: string | null
+          id?: string
+          nome?: string
+          pagamentos_apagados?: boolean
+          pagamentos_qtd?: number
+          pagamentos_valor?: number
+          usuario?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exclusoes_excluido_por_fkey"
+            columns: ["excluido_por"]
+            isOneToOne: false
+            referencedRelation: "painel_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exclusoes_excluido_por_fkey"
+            columns: ["excluido_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       favoritos: {
         Row: {
           conteudo: string
@@ -292,34 +340,40 @@ export type Database = {
         Row: {
           forma: string
           id: string
+          nome_snapshot: string | null
           observacoes: string | null
           pago_em: string
           periodo_ate: string | null
           plano_id: string | null
           registrado_por: string | null
-          usuario_id: string
+          usuario_id: string | null
+          usuario_snapshot: string | null
           valor: number
         }
         Insert: {
           forma?: string
           id?: string
+          nome_snapshot?: string | null
           observacoes?: string | null
           pago_em?: string
           periodo_ate?: string | null
           plano_id?: string | null
           registrado_por?: string | null
-          usuario_id: string
+          usuario_id?: string | null
+          usuario_snapshot?: string | null
           valor?: number
         }
         Update: {
           forma?: string
           id?: string
+          nome_snapshot?: string | null
           observacoes?: string | null
           pago_em?: string
           periodo_ate?: string | null
           plano_id?: string | null
           registrado_por?: string | null
-          usuario_id?: string
+          usuario_id?: string | null
+          usuario_snapshot?: string | null
           valor?: number
         }
         Relationships: [
@@ -600,6 +654,10 @@ export type Database = {
       }
       admin_desconectar_aparelho: {
         Args: { p_aparelho_id: string }
+        Returns: Json
+      }
+      admin_preparar_exclusao: {
+        Args: { p_apagar_pagamentos?: boolean; p_usuario_id: string }
         Returns: Json
       }
       admin_reativar_aparelho: {

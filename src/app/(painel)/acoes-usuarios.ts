@@ -24,6 +24,8 @@ export type Ficha = {
   lista: { tipo: string; servidor: string; temLogin: boolean } | null;
   aparelhos: { id: string; nome: string; assistindo: boolean; ultimo_acesso: string }[];
   pagamentos: { id: string; pago_em: string; forma: string; valor: number }[];
+  pagamentos_qtd: number;
+  pagamentos_total: number;
 };
 
 const FORMA: Record<string, string> = { pix: "Pix", dinheiro: "Dinheiro", cartao: "Cartão" };
@@ -66,6 +68,7 @@ export async function carregarFicha(usuario: string): Promise<Ficha | null> {
       .limit(4),
     sb.from("config_app").select("valor").eq("chave", "telas_padrao").maybeSingle(),
   ]);
+  const { data: todosPags } = await sb.from("pagamentos").select("valor").eq("usuario_id", u.id);
 
   const limiteAoVivo = Date.now() - JANELA_AO_VIVO_MS;
   return {
@@ -100,6 +103,8 @@ export async function carregarFicha(usuario: string): Promise<Ficha | null> {
       forma: FORMA[p.forma] ?? p.forma,
       valor: Number(p.valor),
     })),
+    pagamentos_qtd: todosPags?.length ?? 0,
+    pagamentos_total: (todosPags ?? []).reduce((a, p) => a + Number(p.valor), 0),
   };
 }
 
@@ -200,4 +205,41 @@ export async function criarUsuario(dados: {
   const { data: m } = await sb.from("mensalidades").select("vencimento").eq("usuario_id", criado.user.id).maybeSingle();
   revalidatePath("/", "layout");
   return { ok: true, mensagem: `@${usuario} liberado · vence em ${fmtD(m?.vencimento)}` };
+}
+
+/**
+ * Excluir conta de usuário BLOQUEADO (função pedida pelo Eliel; não existe no protótipo).
+ * O banco confere de novo: quem pede é admin, o alvo está bloqueado, não é admin e não é
+ * a própria conta. Depois apaga o login com a chave secreta (só no servidor); perfil,
+ * mensalidade, listas, aparelhos e avisos do usuário saem em cascata.
+ */
+export async function excluirConta(
+  usuarioId: string,
+  apagarPagamentos: boolean,
+  confirmacao: string,
+): Promise<Resultado> {
+  const eu = await exigirAdmin();
+  const sb = await criarClienteServidor();
+  const { data: alvo } = await sb.from("perfis").select("usuario, status, papel").eq("id", usuarioId).maybeSingle();
+  if (!alvo) return { ok: false, erro: "Usuário não encontrado." };
+  if (usuarioId === eu.id) return { ok: false, erro: "Você não pode excluir a sua própria conta." };
+  if (alvo.papel === "admin") return { ok: false, erro: "Contas de administrador não podem ser excluídas." };
+  if (alvo.status !== "bloqueado") return { ok: false, erro: "Só é possível excluir a conta de um usuário bloqueado." };
+  if (confirmacao.trim().toLowerCase().replace(/^@/, "") !== alvo.usuario)
+    return { ok: false, erro: "Digite o nome de usuário para confirmar." };
+
+  const admin = criarClienteAdmin();
+  if (!admin) return { ok: false, erro: "Falta configurar a chave secreta do Supabase (SUPABASE_SECRET_KEY)." };
+
+  const { error: e1 } = await sb.rpc("admin_preparar_exclusao", {
+    p_usuario_id: usuarioId,
+    p_apagar_pagamentos: apagarPagamentos,
+  });
+  if (e1) return { ok: false, erro: e1.message };
+
+  const { error: e2 } = await admin.auth.admin.deleteUser(usuarioId);
+  if (e2) return { ok: false, erro: "Não foi possível apagar o login: " + e2.message };
+
+  revalidatePath("/", "layout");
+  return { ok: true, mensagem: `Conta de @${alvo.usuario} excluída` };
 }

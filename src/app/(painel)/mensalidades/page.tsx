@@ -18,7 +18,7 @@ export default async function PaginaMensalidades() {
   const [{ data: pags }, { data: doMes }] = await Promise.all([
     sb
       .from("pagamentos")
-      .select("id, valor, forma, pago_em, periodo_ate, perfis!pagamentos_usuario_id_fkey(usuario, nome)")
+      .select("id, valor, forma, pago_em, periodo_ate, usuario_snapshot, nome_snapshot, perfis!pagamentos_usuario_id_fkey(usuario, nome)")
       .order("pago_em", { ascending: false })
       .limit(LIMITE_HISTORICO),
     sb.from("pagamentos").select("valor").gte("pago_em", inicioMes),
@@ -74,14 +74,19 @@ export default async function PaginaMensalidades() {
           <tbody>
             {(pags ?? []).length ? (
               (pags ?? []).map((p) => {
-                const u = p.perfis ?? { usuario: "", nome: "" };
-                return (
-                  <LinhaUsuario key={p.id} usuario={u.usuario}>
+                // Conta excluída: o pagamento fica no histórico com o nome guardado e não abre a ficha.
+                const excluido = !p.perfis;
+                const u = p.perfis ?? { usuario: p.usuario_snapshot ?? "", nome: p.nome_snapshot ?? "" };
+                const celulas = (
+                  <>
                     <td>{fmtD(diaISO(p.pago_em))}</td>
                     <td>
                       <div className="ucell">
                         <Avatar usuario={u.usuario} nome={u.nome} tam={28} />
-                        <b>@{u.usuario}</b>
+                        <b>
+                          @{u.usuario}
+                          {excluido && " (excluído)"}
+                        </b>
                       </div>
                     </td>
                     <td>
@@ -91,6 +96,15 @@ export default async function PaginaMensalidades() {
                       <b>{brl(Number(p.valor))}</b>
                     </td>
                     <td>{fmtD(p.periodo_ate)}</td>
+                  </>
+                );
+                return excluido ? (
+                  <tr key={p.id} style={{ cursor: "default" }}>
+                    {celulas}
+                  </tr>
+                ) : (
+                  <LinhaUsuario key={p.id} usuario={u.usuario}>
+                    {celulas}
                   </LinhaUsuario>
                 );
               })

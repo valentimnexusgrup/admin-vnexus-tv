@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Icone } from "@/components/icones";
 import { Avatar, Pilula } from "@/components/painel/comuns";
@@ -11,6 +12,7 @@ import {
   alternarBloqueio,
   carregarFicha,
   desconectarAparelho,
+  excluirConta,
   removerLista,
   salvarAnotacoes,
   type Ficha,
@@ -29,6 +31,7 @@ export function FichaUsuario({ diasAviso }: { diasAviso: number }) {
   const toast = useToast();
   const [ficha, setFicha] = useState<Ficha | null>(null);
   const [pendente, iniciar] = useTransition();
+  const [excluindo, setExcluindo] = useState(false);
   const atual = useRef<string | null>(null);
 
   const recarregar = useCallback(async () => {
@@ -98,6 +101,11 @@ export function FichaUsuario({ diasAviso }: { diasAviso: number }) {
         >
           {u.status === "bloqueado" ? "Desbloquear" : "Bloquear"}
         </button>
+        {u.status === "bloqueado" && (
+          <button className="abtn sm ghost danger" disabled={pendente} onClick={() => setExcluindo(true)}>
+            Excluir conta
+          </button>
+        )}
       </div>
 
       <div className="dsec">
@@ -206,7 +214,102 @@ export function FichaUsuario({ diasAviso }: { diasAviso: number }) {
         <h5>Anotações</h5>
         <Anotacoes key={u.id} usuarioId={u.id} inicial={u.observacoes} />
       </div>
+      {excluindo && (
+        <ModalExcluir
+          ficha={u}
+          fechar={() => setExcluindo(false)}
+          excluida={(msg) => {
+            setExcluindo(false);
+            toast(msg);
+            fechar();
+            router.refresh();
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+/**
+ * Confirmação de "Excluir conta" (função pedida pelo Eliel; não existe no protótipo).
+ * Usa só componentes do painel: .amodal, .acard, .al, .ainput, .arow, .abtn.
+ */
+function ModalExcluir({
+  ficha,
+  fechar,
+  excluida,
+}: {
+  ficha: Ficha;
+  fechar: () => void;
+  excluida: (mensagem: string) => void;
+}) {
+  const [pendente, iniciar] = useTransition();
+  const [apagarPags, setApagarPags] = useState(false);
+  const [digitado, setDigitado] = useState("");
+  const [erro, setErro] = useState("");
+  const confere = digitado.trim().toLowerCase().replace(/^@/, "") === ficha.usuario;
+  const n = ficha.pagamentos_qtd;
+
+  const alvo = typeof document !== "undefined" ? document.querySelector(".adm") : null;
+  if (!alvo) return null;
+  return createPortal(
+    <div className="amodal" onClick={(e) => e.target === e.currentTarget && !pendente && fechar()}>
+      <div className="acard" style={{ width: 440 }}>
+        <div className="ach">
+          <b>Excluir conta de @{ficha.usuario}</b>
+          <button className="aicon" onClick={fechar} disabled={pendente} aria-label="Fechar">
+            <Icone nome="close" s />
+          </button>
+        </div>
+        <p className="adesc" style={{ margin: 0 }}>
+          Essa ação não pode ser desfeita. Serão apagados o login, o perfil, a mensalidade, as listas e os aparelhos. Se o app
+          estiver aberto, ele é desconectado na hora.
+        </p>
+        <label className="arow" style={{ cursor: "pointer" }}>
+          <span>
+            <b>
+              Apagar também os pagamentos ({n} {n === 1 ? "pagamento" : "pagamentos"} · {brl(ficha.pagamentos_total)})
+            </b>
+            <span>
+              Desmarcado: os pagamentos continuam no histórico como @{ficha.usuario} (excluído) e os totais recebidos não
+              mudam.
+            </span>
+          </span>
+          <input type="checkbox" checked={apagarPags} onChange={(e) => setApagarPags(e.target.checked)} />
+        </label>
+        <label className="al">Digite o nome de usuário para confirmar</label>
+        <input
+          className="ainput"
+          placeholder={ficha.usuario}
+          autoCapitalize="none"
+          spellCheck={false}
+          autoComplete="off"
+          value={digitado}
+          onChange={(e) => setDigitado(e.target.value)}
+        />
+        {erro && (
+          <p className="adesc rd-t" role="alert" style={{ marginTop: 10, marginBottom: 0 }}>
+            {erro}
+          </p>
+        )}
+        <button
+          className="abtn ghost danger"
+          style={{ width: "100%", marginTop: 14 }}
+          disabled={!confere || pendente}
+          onClick={() =>
+            iniciar(async () => {
+              setErro("");
+              const r = await excluirConta(ficha.id, apagarPags, digitado);
+              if (r.ok) excluida(r.mensagem);
+              else setErro(r.erro);
+            })
+          }
+        >
+          {pendente ? "Excluindo…" : "Excluir definitivamente"}
+        </button>
+      </div>
+    </div>,
+    alvo,
   );
 }
 
