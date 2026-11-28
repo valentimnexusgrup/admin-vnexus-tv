@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { exigirAdmin } from "@/lib/auth";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { fmtD } from "@/lib/formato";
 
 export type Resultado = { ok: true; mensagem: string } | { ok: false; erro: string };
@@ -55,13 +56,23 @@ export async function registrarPagamento(
   return { ok: true, mensagem: `Pagamento registrado · @${perfil.usuario} vence em ${fmtD(venc)}` };
 }
 
-/** Recusa um cadastro (marca como recusado; a conta não é apagada). */
+/**
+ * Recusa um cadastro APAGANDO a conta (Auth + perfil e tudo ligado a ele, em cascata).
+ * Só para cadastros pendentes: qualquer outro status é recusado aqui no servidor.
+ * A pessoa pode se cadastrar de novo com o mesmo nome de usuário.
+ */
 export async function recusarCadastro(usuarioId: string): Promise<Resultado> {
   await exigirAdmin();
   const sb = await criarClienteServidor();
-  const { data: perfil } = await sb.from("perfis").select("usuario").eq("id", usuarioId).maybeSingle();
-  const { error } = await sb.rpc("admin_recusar_usuario", { p_usuario_id: usuarioId });
+  const { data: perfil } = await sb.from("perfis").select("usuario, status, papel").eq("id", usuarioId).maybeSingle();
+  if (!perfil) return { ok: false, erro: "Cadastro não encontrado." };
+  if (perfil.status !== "pendente" || perfil.papel !== "usuario")
+    return { ok: false, erro: "Só cadastros pendentes podem ser recusados." };
+
+  const admin = criarClienteAdmin();
+  if (!admin) return { ok: false, erro: "Falta configurar a chave secreta do Supabase (SUPABASE_SECRET_KEY)." };
+  const { error } = await admin.auth.admin.deleteUser(usuarioId);
   if (error) return falha(error, "Não foi possível recusar.");
   revalidatePath("/", "layout");
-  return { ok: true, mensagem: `Cadastro de @${perfil?.usuario ?? ""} recusado` };
+  return { ok: true, mensagem: `Cadastro de @${perfil.usuario} recusado` };
 }

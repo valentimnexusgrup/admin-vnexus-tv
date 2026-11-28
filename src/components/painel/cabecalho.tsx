@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Icone } from "@/components/icones";
 import { itemDaRota } from "@/lib/menu";
 import { useMenuMovel } from "@/components/painel/casca";
+import { useToast } from "@/components/painel/toast";
 
 type Props = {
   dataExtenso: string;
@@ -16,6 +17,7 @@ type Props = {
 export function Cabecalho({ dataExtenso, manutencao, pendentes, urlApp }: Props) {
   const pathname = usePathname();
   const { abrir } = useMenuMovel();
+  const toast = useToast();
   return (
     <header className="ahead">
       <button className="aicon amenu-btn" onClick={abrir} aria-label="Abrir menu">
@@ -31,10 +33,18 @@ export function Cabecalho({ dataExtenso, manutencao, pendentes, urlApp }: Props)
         <Icone nome="bell" s />
         {pendentes > 0 && <i className="dot" />}
       </Link>
-      <a className="abtn ghost" href={urlApp || "#"} target={urlApp ? "_blank" : undefined} rel="noreferrer">
-        <Icone nome="live" s />
-        Ver o app
-      </a>
+      {urlApp ? (
+        <a className="abtn ghost" href={urlApp} target="_blank" rel="noreferrer">
+          <Icone nome="live" s />
+          Ver o app
+        </a>
+      ) : (
+        // Site de download ainda não existe: preencher NEXT_PUBLIC_URL_APP na Vercel quando existir.
+        <button className="abtn ghost" onClick={() => toast("Site de download em breve")}>
+          <Icone nome="live" s />
+          Ver o app
+        </button>
+      )}
     </header>
   );
 }
