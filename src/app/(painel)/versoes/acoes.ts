@@ -123,7 +123,7 @@ export async function criarVersao(dados: {
     const { error: e2 } = await sb.rpc("admin_publicar_versao", { p_versao_id: nova.id });
     atualizar();
     if (e2) return { ok: false, erro: `Versão salva como rascunho. ${e2.message}` };
-    return { ok: true, mensagem: `Versão ${versao} publicada · o site e o app já mostram a nova versão` };
+    return { ok: true, mensagem: `Versão ${versao} publicada · o site e o app mostram a nova versão em até 1 minuto` };
   }
   atualizar();
   return { ok: true, mensagem: `Versão ${versao} salva como rascunho` };
@@ -141,7 +141,7 @@ export async function publicarVersao(id: string, voltar: boolean): Promise<Resul
     ok: true,
     mensagem: voltar
       ? `Voltou para a versão ${versao}`
-      : `Versão ${versao} publicada · o site e o app já mostram a nova versão`,
+      : `Versão ${versao} publicada · o site e o app mostram a nova versão em até 1 minuto`,
   };
 }
 
