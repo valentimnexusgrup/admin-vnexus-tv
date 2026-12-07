@@ -54,6 +54,8 @@ export function FichaUsuario({ diasAviso }: { diasAviso: number }) {
   }, [usuario, recarregar]);
 
   const fechar = () => {
+    // Igual ao protótipo: a gaveta some na hora (sem esperar a troca de endereço).
+    setFicha(null);
     const p = new URLSearchParams(params.toString());
     p.delete("u");
     const q = p.toString();
