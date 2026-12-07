@@ -9,6 +9,7 @@ export const MENU: { chave: string; rotulo: string; icone: NomeIcone; rota: stri
   { chave: "lists", rotulo: "Listas enviadas", icone: "list", rota: "/listas" },
   { chave: "notices", rotulo: "Avisos no app", icone: "info", rota: "/avisos" },
   { chave: "plans", rotulo: "Planos", icone: "hd", rota: "/planos" },
+  { chave: "versions", rotulo: "Versões do app", icone: "phone", rota: "/versoes" },
   { chave: "config", rotulo: "Configurações do app", icone: "gear", rota: "/configuracoes" },
 ];
 

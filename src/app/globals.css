@@ -121,6 +121,9 @@ a{color:inherit;text-decoration:none}
 select.ainput option{background:#12101b}
 .pacts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* Barra de progresso do protótipo (.pbar), usada no envio de versões */
+.pbar{height:4px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--acc);border-radius:4px}
 .aseg{display:flex;background:rgba(255,255,255,.05);border-radius:10px;padding:3px;gap:2px}
 .aseg button{flex:1;padding:8px 10px;border-radius:8px;font-size:12.5px;color:#bdb7d6}
 .aseg button.on{background:#fff;color:#0b0914;font-weight:600}

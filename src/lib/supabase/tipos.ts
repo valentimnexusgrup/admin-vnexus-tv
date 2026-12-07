@@ -29,6 +29,7 @@ export type Database = {
           usuario_id: string
           versao_app: string | null
         }
+        ComputedFields: never
         Insert: {
           assistindo_agora?: boolean
           ativo?: boolean
@@ -87,6 +88,7 @@ export type Database = {
           titulo: string
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           enviar_push?: boolean
@@ -134,6 +136,7 @@ export type Database = {
           chave: string
           valor: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           chave: string
@@ -146,6 +149,36 @@ export type Database = {
         }
         Relationships: []
       }
+      downloads_app: {
+        Row: {
+          baixado_em: string
+          id: number
+          plataforma: string
+          versao: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          baixado_em?: string
+          id?: never
+          plataforma: string
+          versao?: string | null
+        }
+        Update: {
+          baixado_em?: string
+          id?: never
+          plataforma?: string
+          versao?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "downloads_app_plataforma_fkey"
+            columns: ["plataforma"]
+            isOneToOne: false
+            referencedRelation: "plataformas_app"
+            referencedColumns: ["plataforma"]
+          },
+        ]
+      }
       exclusoes: {
         Row: {
           excluido_em: string
@@ -157,6 +190,7 @@ export type Database = {
           pagamentos_valor: number
           usuario: string
         }
+        ComputedFields: never
         Insert: {
           excluido_em?: string
           excluido_por?: string | null
@@ -202,6 +236,7 @@ export type Database = {
           tipo: string
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           conteudo: string
           criado_em?: string
@@ -233,6 +268,54 @@ export type Database = {
           },
         ]
       }
+      formas_instalacao: {
+        Row: {
+          ativo: boolean
+          atualizado_em: string
+          id: string
+          imagem: string | null
+          ordem: number
+          plataforma: string
+          rotulo: string
+          tipo: string
+          tutorial: string
+          url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          atualizado_em?: string
+          id?: string
+          imagem?: string | null
+          ordem?: number
+          plataforma: string
+          rotulo: string
+          tipo: string
+          tutorial?: string
+          url?: string | null
+        }
+        Update: {
+          ativo?: boolean
+          atualizado_em?: string
+          id?: string
+          imagem?: string | null
+          ordem?: number
+          plataforma?: string
+          rotulo?: string
+          tipo?: string
+          tutorial?: string
+          url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "formas_instalacao_plataforma_fkey"
+            columns: ["plataforma"]
+            isOneToOne: false
+            referencedRelation: "plataformas_app"
+            referencedColumns: ["plataforma"]
+          },
+        ]
+      }
       listas: {
         Row: {
           ativo: boolean
@@ -247,6 +330,7 @@ export type Database = {
           url_servidor: string
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           atualizado_em?: string
@@ -298,6 +382,7 @@ export type Database = {
           usuario_id: string
           vencimento: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           plano_id?: string | null
@@ -350,6 +435,7 @@ export type Database = {
           usuario_snapshot: string | null
           valor: number
         }
+        ComputedFields: never
         Insert: {
           forma?: string
           id?: string
@@ -428,6 +514,7 @@ export type Database = {
           usuario: string
           whatsapp: string
         }
+        ComputedFields: never
         Insert: {
           aprovado_em?: string | null
           aprovado_por?: string | null
@@ -481,6 +568,7 @@ export type Database = {
           preco: number
           telas_simultaneas: number
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           criado_em?: string
@@ -501,6 +589,34 @@ export type Database = {
         }
         Relationships: []
       }
+      plataformas_app: {
+        Row: {
+          ativo: boolean
+          atualizado_em: string
+          forma_principal: string
+          nome: string
+          ordem: number
+          plataforma: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          atualizado_em?: string
+          forma_principal?: string
+          nome: string
+          ordem?: number
+          plataforma: string
+        }
+        Update: {
+          ativo?: boolean
+          atualizado_em?: string
+          forma_principal?: string
+          nome?: string
+          ordem?: number
+          plataforma?: string
+        }
+        Relationships: []
+      }
       progresso: {
         Row: {
           atualizado_em: string
@@ -511,6 +627,7 @@ export type Database = {
           posicao_ms: number
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           concluido?: boolean
@@ -546,6 +663,94 @@ export type Database = {
           },
         ]
       }
+      versoes_app: {
+        Row: {
+          arquivo_chave: string | null
+          codigo_build: number
+          criado_em: string
+          criado_por: string | null
+          id: string
+          notas: string
+          obrigatoria: boolean
+          plataforma: string
+          publicada_em: string | null
+          publicado_por: string | null
+          sha256: string | null
+          status: string
+          tamanho: number | null
+          versao: string
+        }
+        ComputedFields: never
+        Insert: {
+          arquivo_chave?: string | null
+          codigo_build: number
+          criado_em?: string
+          criado_por?: string | null
+          id?: string
+          notas?: string
+          obrigatoria?: boolean
+          plataforma: string
+          publicada_em?: string | null
+          publicado_por?: string | null
+          sha256?: string | null
+          status?: string
+          tamanho?: number | null
+          versao: string
+        }
+        Update: {
+          arquivo_chave?: string | null
+          codigo_build?: number
+          criado_em?: string
+          criado_por?: string | null
+          id?: string
+          notas?: string
+          obrigatoria?: boolean
+          plataforma?: string
+          publicada_em?: string | null
+          publicado_por?: string | null
+          sha256?: string | null
+          status?: string
+          tamanho?: number | null
+          versao?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "versoes_app_criado_por_fkey"
+            columns: ["criado_por"]
+            isOneToOne: false
+            referencedRelation: "painel_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "versoes_app_criado_por_fkey"
+            columns: ["criado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "versoes_app_plataforma_fkey"
+            columns: ["plataforma"]
+            isOneToOne: false
+            referencedRelation: "plataformas_app"
+            referencedColumns: ["plataforma"]
+          },
+          {
+            foreignKeyName: "versoes_app_publicado_por_fkey"
+            columns: ["publicado_por"]
+            isOneToOne: false
+            referencedRelation: "painel_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "versoes_app_publicado_por_fkey"
+            columns: ["publicado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       mensalidades_status: {
@@ -559,6 +764,7 @@ export type Database = {
           usuario_id: string | null
           vencimento: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "mensalidades_plano_id_fkey"
@@ -605,6 +811,7 @@ export type Database = {
           vencimento: string | null
           whatsapp: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "mensalidades_plano_id_fkey"
@@ -626,6 +833,7 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_arquivar_versao: { Args: { p_versao_id: string }; Returns: Json }
       admin_atualizar_lista: { Args: { p_usuario_id: string }; Returns: Json }
       admin_bloquear_usuario: {
         Args: { p_motivo?: string; p_usuario_id: string }
@@ -660,6 +868,7 @@ export type Database = {
         Args: { p_apagar_pagamentos?: boolean; p_usuario_id: string }
         Returns: Json
       }
+      admin_publicar_versao: { Args: { p_versao_id: string }; Returns: Json }
       admin_reativar_aparelho: {
         Args: { p_aparelho_id: string }
         Returns: Json
@@ -692,12 +901,16 @@ export type Database = {
         Args: { p_chave: string; p_padrao: number }
         Returns: number
       }
-      exigir_admin: { Args: never; Returns: undefined }
-      hoje_br: { Args: never; Returns: string }
-      is_admin: { Args: never; Returns: boolean }
+      exigir_admin: { Args: Record<PropertyKey, never>; Returns: undefined }
+      hoje_br: { Args: Record<PropertyKey, never>; Returns: string }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       usuario_disponivel: { Args: { p_usuario: string }; Returns: boolean }
       usuario_vencendo: { Args: { p_usuario_id: string }; Returns: boolean }
       verificar_acesso: { Args: { p_device_id?: string }; Returns: Json }
+      versao_minima_plataforma: {
+        Args: { p_plataforma: string }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never
