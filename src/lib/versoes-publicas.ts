@@ -114,7 +114,7 @@ export async function montarVersoesPublicas(origem: string, so?: Plataforma): Pr
 
 /** Cabeçalhos das respostas públicas: cache curto e liberado para o site (CORS). */
 export const CABECALHOS_PUBLICOS = {
-  "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300",
+  "Cache-Control": "public, max-age=30, s-maxage=60",
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
 };
