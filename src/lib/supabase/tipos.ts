@@ -663,6 +663,123 @@ export type Database = {
           },
         ]
       }
+      site_aparelhos: {
+        Row: {
+          atualizado_em: string
+          aviso: string | null
+          capitulos: NonNullable<Json>
+          chave: string
+          nome: string
+          passos: NonNullable<Json>
+          subtitulo: string
+          video_youtube: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          aviso?: string | null
+          capitulos?: NonNullable<Json>
+          chave: string
+          nome: string
+          passos?: NonNullable<Json>
+          subtitulo?: string
+          video_youtube?: string | null
+        }
+        Update: {
+          atualizado_em?: string
+          aviso?: string | null
+          capitulos?: NonNullable<Json>
+          chave?: string
+          nome?: string
+          passos?: NonNullable<Json>
+          subtitulo?: string
+          video_youtube?: string | null
+        }
+        Relationships: []
+      }
+      site_conteudo: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          downloader_codigo: string | null
+          id: number
+          privacidade: string
+          privacidade_atualizado_em: string
+          termos: string
+          termos_atualizado_em: string
+          textos: NonNullable<Json>
+          whatsapp_mensagem: string
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          downloader_codigo?: string | null
+          id?: number
+          privacidade?: string
+          privacidade_atualizado_em?: string
+          termos?: string
+          termos_atualizado_em?: string
+          textos: NonNullable<Json>
+          whatsapp_mensagem?: string
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          downloader_codigo?: string | null
+          id?: number
+          privacidade?: string
+          privacidade_atualizado_em?: string
+          termos?: string
+          termos_atualizado_em?: string
+          textos?: NonNullable<Json>
+          whatsapp_mensagem?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_conteudo_atualizado_por_fkey"
+            columns: ["atualizado_por"]
+            isOneToOne: false
+            referencedRelation: "painel_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "site_conteudo_atualizado_por_fkey"
+            columns: ["atualizado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      site_faq: {
+        Row: {
+          ativo: boolean
+          atualizado_em: string
+          id: string
+          ordem: number
+          pergunta: string
+          resposta: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          atualizado_em?: string
+          id?: string
+          ordem?: number
+          pergunta: string
+          resposta: string
+        }
+        Update: {
+          ativo?: boolean
+          atualizado_em?: string
+          id?: string
+          ordem?: number
+          pergunta?: string
+          resposta?: string
+        }
+        Relationships: []
+      }
       versoes_app: {
         Row: {
           arquivo_chave: string | null
@@ -889,6 +1006,7 @@ export type Database = {
         Returns: Json
       }
       admin_remover_lista: { Args: { p_usuario_id: string }; Returns: Json }
+      admin_salvar_site_faq: { Args: { p_itens: Json }; Returns: undefined }
       calcular_status_mensalidade: {
         Args: {
           p_dias_aviso: number

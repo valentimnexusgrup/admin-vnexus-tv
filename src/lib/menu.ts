@@ -10,6 +10,8 @@ export const MENU: { chave: string; rotulo: string; icone: NomeIcone; rota: stri
   { chave: "notices", rotulo: "Avisos no app", icone: "info", rota: "/avisos" },
   { chave: "plans", rotulo: "Planos", icone: "hd", rota: "/planos" },
   { chave: "versions", rotulo: "Versões do app", icone: "phone", rota: "/versoes" },
+  // Função nova pedida pelo Eliel (09/12/2026); não existe no protótipo.
+  { chave: "site", rotulo: "Site público", icone: "globe", rota: "/site" },
   { chave: "config", rotulo: "Configurações do app", icone: "gear", rota: "/configuracoes" },
 ];
 
