@@ -84,6 +84,38 @@ export async function lerSha256(chave: string): Promise<{ sha256: string; inicio
   return { sha256: hash.digest("hex"), inicio, bytes: lidos };
 }
 
+/**
+ * "Fonte" para o leitor de arquivos: lê só os trechos pedidos (Range),
+ * sem baixar o arquivo inteiro.
+ */
+export function fonteR2(chave: string, tamanho: number) {
+  const { cliente, base } = exigir();
+  return {
+    tamanho,
+    ler: async (inicio: number, fim: number) => {
+      if (fim <= inicio) return new Uint8Array(0);
+      const r = await cliente.fetch(urlObjeto(base, chave), {
+        method: "GET",
+        headers: { Range: `bytes=${inicio}-${fim - 1}` },
+      });
+      if (r.status !== 206 && r.status !== 200) throw new Error(`R2 respondeu ${r.status} ao ler o arquivo.`);
+      const b = new Uint8Array(await r.arrayBuffer());
+      return r.status === 200 ? b.subarray(inicio, fim) : b;
+    },
+  };
+}
+
+/** Cópia feita dentro do próprio R2 (o arquivo não passa pelo servidor). */
+export async function copiarObjeto(origem: string, destino: string) {
+  const { cliente, base } = exigir();
+  const bucket = process.env.R2_BUCKET as string;
+  const r = await cliente.fetch(urlObjeto(base, destino), {
+    method: "PUT",
+    headers: { "x-amz-copy-source": `/${bucket}/${origem.split("/").map(encodeURIComponent).join("/")}` },
+  });
+  if (!r.ok) throw new Error(`R2 respondeu ${r.status} ao copiar o arquivo.`);
+}
+
 export async function apagarObjeto(chave: string) {
   const { cliente, base } = exigir();
   const r = await cliente.fetch(urlObjeto(base, chave), { method: "DELETE" });

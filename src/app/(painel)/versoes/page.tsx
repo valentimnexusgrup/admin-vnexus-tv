@@ -5,8 +5,8 @@ import { fmtD } from "@/lib/formato";
 import { NOME_CURTO, NOME_FORMA, PLATAFORMAS, ehPlataforma, fmtTamanho, type Plataforma } from "@/lib/versoes";
 import { FormaPrincipal, FormasInstalacao, HistoricoVersoes } from "./componentes";
 
-// O cálculo do SHA-256 (ao criar a versão) lê o arquivo inteiro do R2.
-export const maxDuration = 60;
+// Ao criar a versão: leitura do arquivo, SHA-256 (lê o arquivo inteiro do R2) e cópias no R2.
+export const maxDuration = 120;
 
 export default async function PaginaVersoes({ searchParams }: PageProps<"/versoes">) {
   await exigirAdmin();

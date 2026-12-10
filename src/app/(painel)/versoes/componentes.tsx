@@ -6,6 +6,15 @@ import { useToast } from "@/components/painel/toast";
 import { fmtD } from "@/lib/formato";
 import { EXTENSAO, NOME_FORMA, TIPOS_FORMA, fmtTamanho, type Plataforma } from "@/lib/versoes";
 import {
+  AVISO_SEM_LEITOR,
+  ErroLeitura,
+  fmtDigital,
+  fonteDeBlob,
+  lerArquivo,
+  temLeitor,
+  type InfoArquivo,
+} from "@/lib/leitor-arquivo";
+import {
   alternarForma,
   arquivarVersao,
   criarVersao,
@@ -340,18 +349,46 @@ function ModalNovaVersao({
 }) {
   const toast = useToast();
   const ext = EXTENSAO[plataforma];
+  const automatico = temLeitor(ext);
   const [versao, setVersao] = useState("");
-  const [build, setBuild] = useState(String(proximoBuild));
+  const [build, setBuild] = useState(automatico ? "" : String(proximoBuild));
   const [notas, setNotas] = useState("");
   const [arquivo, setArquivo] = useState<File | null>(null);
+  const [lido, setLido] = useState<InfoArquivo | null>(null);
+  const [lendo, setLendo] = useState(false);
+  const [erroArquivo, setErroArquivo] = useState("");
   const [obrigatoria, setObrigatoria] = useState(false);
+  const [tambemFiretv, setTambemFiretv] = useState(plataforma === "android");
   const [progresso, setProgresso] = useState<number | null>(null);
   const [etapa, setEtapa] = useState("");
   const [erro, setErro] = useState("");
-  const ocupado = etapa !== "";
+  const ocupado = etapa !== "" || lendo;
+  const podeSalvar = !ocupado && (!automatico || (!!arquivo && !!lido));
+
+  async function escolher(f: File | null) {
+    setArquivo(f);
+    setErro("");
+    setErroArquivo("");
+    setLido(null);
+    if (!automatico) return;
+    setVersao("");
+    setBuild("");
+    if (!f) return;
+    setLendo(true);
+    try {
+      const info = await lerArquivo(ext, fonteDeBlob(f));
+      setLido(info);
+      setVersao(info.versao);
+      setBuild(String(info.build));
+    } catch (e) {
+      setErroArquivo(e instanceof ErroLeitura ? e.message : `O arquivo não é um .${ext} válido.`);
+    } finally {
+      setLendo(false);
+    }
+  }
 
   async function salvar(publicar: boolean) {
-    if (ocupado) return;
+    if (!podeSalvar) return;
     setErro("");
     try {
       let chave: string | null = null;
@@ -361,6 +398,9 @@ function ModalNovaVersao({
           plataforma,
           versao,
           build: Number(build),
+          pacote: lido?.pacote,
+          assinatura: lido?.assinatura,
+          tambemFiretv,
           nomeArquivo: arquivo.name,
           tamanho: arquivo.size,
         });
@@ -379,6 +419,7 @@ function ModalNovaVersao({
         obrigatoria,
         chave,
         publicar,
+        tambemFiretv,
       });
       if (!r.ok) throw new Error(r.erro);
       fechar();
@@ -402,13 +443,30 @@ function ModalNovaVersao({
         <div className="two">
           <div>
             <label className="al">Versão</label>
-            <input className="ainput" placeholder="ex.: 1.2.0" value={versao} onChange={(e) => setVersao(e.target.value.trim())} autoFocus />
+            {automatico ? (
+              <input className="ainput" placeholder="Lido do arquivo" value={versao} readOnly title="Lido do arquivo" />
+            ) : (
+              <input className="ainput" placeholder="ex.: 1.2.0" value={versao} onChange={(e) => setVersao(e.target.value.trim())} autoFocus />
+            )}
           </div>
           <div>
             <label className="al">Código de build (sempre cresce)</label>
-            <input className="ainput" inputMode="numeric" value={build} onChange={(e) => setBuild(e.target.value.replace(/\D/g, ""))} />
+            {automatico ? (
+              <input className="ainput" placeholder="Lido do arquivo" value={build} readOnly title="Lido do arquivo" />
+            ) : (
+              <input className="ainput" inputMode="numeric" value={build} onChange={(e) => setBuild(e.target.value.replace(/\D/g, ""))} />
+            )}
           </div>
         </div>
+        {automatico ? (
+          <p className="adesc" style={{ marginTop: 6, marginBottom: 0 }}>
+            Lido do arquivo.
+          </p>
+        ) : (
+          <p className="adesc rd-t" style={{ marginTop: 6, marginBottom: 0 }}>
+            {AVISO_SEM_LEITOR}
+          </p>
+        )}
         <label className="al">O que mudou</label>
         <textarea className="ainput" rows={4} value={notas} onChange={(e) => setNotas(e.target.value)} />
         <label className="al">Arquivo .{ext}</label>
@@ -417,16 +475,63 @@ function ModalNovaVersao({
           type="file"
           accept={"." + ext}
           disabled={ocupado}
-          onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
+          onChange={(e) => escolher(e.target.files?.[0] ?? null)}
         />
+        {lendo && (
+          <p className="adesc" style={{ marginTop: 8, marginBottom: 0 }}>
+            Lendo o arquivo…
+          </p>
+        )}
+        {erroArquivo && (
+          <p className="adesc rd-t" role="alert" style={{ marginTop: 8, marginBottom: 0 }}>
+            {erroArquivo}
+          </p>
+        )}
+        {lido && (
+          <div style={{ marginTop: 8 }}>
+            <div className="kv">
+              <span>Pacote</span>
+              <b>{lido.pacote}</b>
+            </div>
+            <div className="kv">
+              <span>minSdkVersion</span>
+              <b>{lido.minSdk ?? "—"}</b>
+            </div>
+            <div className="kv">
+              <span>Assinatura ({lido.esquema}) · SHA-256 do certificado</span>
+            </div>
+            <p className="adesc" style={{ marginTop: 6, marginBottom: 0, wordBreak: "break-all", fontFamily: "monospace" }}>
+              {fmtDigital(lido.assinatura)}
+            </p>
+          </div>
+        )}
         {progresso !== null && (
           <div className="pbar" style={{ marginTop: 10 }}>
             <i style={{ width: `${progresso}%` }} />
           </div>
         )}
         <p className="adesc" style={{ marginTop: 8, marginBottom: 0 }}>
-          {etapa ? `${etapa}${progresso !== null && progresso < 100 ? ` ${progresso}%` : ""}` : `O painel confere o formato, salva o tamanho e calcula o SHA-256.`}
+          {etapa
+            ? `${etapa}${progresso !== null && progresso < 100 ? ` ${progresso}%` : ""}`
+            : automatico
+              ? "O painel confere de novo, no servidor, a versão, o build, o pacote e a assinatura, salva o tamanho e calcula o SHA-256."
+              : "O painel confere o formato, salva o tamanho e calcula o SHA-256."}
         </p>
+        {plataforma === "android" && (
+          <div className="arow">
+            <span>
+              <b>Usar o mesmo arquivo em Fire TV</b>
+              <span>Cria a mesma versão no Fire TV, com cópia própria do arquivo.</span>
+            </span>
+            <span
+              className={tambemFiretv ? "tg on" : "tg"}
+              role="switch"
+              aria-checked={tambemFiretv}
+              aria-label="Usar o mesmo arquivo em Fire TV"
+              onClick={() => !ocupado && setTambemFiretv((o) => !o)}
+            />
+          </div>
+        )}
         <div className="arow">
           <span>
             <b>Atualização obrigatória</b>
@@ -440,16 +545,21 @@ function ModalNovaVersao({
             onClick={() => !ocupado && setObrigatoria((o) => !o)}
           />
         </div>
+        {obrigatoria && (
+          <p className="adesc rd-t" role="alert" style={{ marginTop: 8, marginBottom: 0 }}>
+            O app vai bloquear quem estiver abaixo desta versão até atualizar.
+          </p>
+        )}
         {erro && (
-          <p className="adesc rd-t" role="alert" style={{ marginTop: 8 }}>
+          <p className="adesc rd-t" role="alert" style={{ marginTop: 8, wordBreak: "break-word" }}>
             {erro}
           </p>
         )}
         <div className="two" style={{ marginTop: 12 }}>
-          <button className="abtn ghost" style={{ justifyContent: "center" }} onClick={() => salvar(false)} disabled={ocupado}>
+          <button className="abtn ghost" style={{ justifyContent: "center" }} onClick={() => salvar(false)} disabled={!podeSalvar}>
             Salvar como rascunho
           </button>
-          <button className="abtn pri" style={{ justifyContent: "center" }} onClick={() => salvar(true)} disabled={ocupado}>
+          <button className="abtn pri" style={{ justifyContent: "center" }} onClick={() => salvar(true)} disabled={!podeSalvar}>
             Publicar
           </button>
         </div>

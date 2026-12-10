@@ -4,55 +4,117 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { exigirAdmin } from "@/lib/auth";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import { apagarObjeto, lerSha256, tamanhoObjeto, urlEnvio } from "@/lib/r2";
-import { EXTENSAO, NOME_FORMA, REGEX_VERSAO, TIPOS_FORMA, ehPlataforma, formatoConfere, type TipoForma } from "@/lib/versoes";
+import { apagarObjeto, copiarObjeto, fonteR2, lerSha256, tamanhoObjeto, urlEnvio } from "@/lib/r2";
+import { ErroLeitura, fmtDigital, lerArquivo, temLeitor, type InfoArquivo } from "@/lib/leitor-arquivo";
+import {
+  EXTENSAO,
+  NOME_CURTO,
+  NOME_FORMA,
+  REGEX_VERSAO,
+  TIPOS_FORMA,
+  ehPlataforma,
+  formatoConfere,
+  type Plataforma,
+  type TipoForma,
+} from "@/lib/versoes";
 import type { Resultado } from "../acoes";
 
 const TAMANHO_MAXIMO = 1024 * 1024 * 1024; // 1 GB
+
+type Sb = Awaited<ReturnType<typeof criarClienteServidor>>;
 
 function atualizar() {
   revalidatePath("/versoes");
 }
 
-/** Confere versão e código de build antes de enviar o arquivo (evita envio à toa). */
-async function conferirNumeros(plataforma: string, versao: string, build: number): Promise<string | null> {
-  if (!ehPlataforma(plataforma)) return "Plataforma inválida.";
-  if (!REGEX_VERSAO.test(versao)) return "Versão no formato 1.2.0 (três números separados por ponto).";
-  if (!Number.isInteger(build) || build < 1) return "Código de build: número inteiro maior que zero.";
-  const sb = await criarClienteServidor();
-  const { data } = await sb
-    .from("versoes_app")
-    .select("codigo_build")
-    .eq("plataforma", plataforma)
-    .order("codigo_build", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (data && build <= data.codigo_build)
-    return `O código de build precisa ser maior que ${data.codigo_build} (o da última versão desta plataforma).`;
-  return null;
+/** Plataformas que recebem a versão: a escolhida e, no Android, também o Fire TV (mesmo arquivo). */
+function destinos(plataforma: Plataforma, tambemFiretv: boolean): Plataforma[] {
+  return plataforma === "android" && tambemFiretv ? ["android", "firetv"] : [plataforma];
 }
 
 /**
- * Gera a URL assinada para o navegador enviar o arquivo direto ao R2.
- * Só admin (exigirAdmin). A URL vale 1 hora e só para esta chave.
+ * Confere versão, build e (quando o arquivo foi lido) pacote e assinatura
+ * contra a versão publicada da plataforma. A primeira versão publicada vira a referência.
+ */
+async function conferir(
+  sb: Sb,
+  plataforma: Plataforma,
+  versao: string,
+  build: number,
+  lido: Pick<InfoArquivo, "pacote" | "assinatura"> | null,
+  comNome: boolean,
+): Promise<string | null> {
+  const prefixo = comNome ? `${NOME_CURTO[plataforma]}: ` : "";
+  if (!REGEX_VERSAO.test(versao)) return `${prefixo}Versão no formato 1.2.0 (três números separados por ponto).`;
+  if (!Number.isInteger(build) || build < 1) return `${prefixo}Código de build: número inteiro maior que zero.`;
+
+  const [{ data: pub }, { data: ultima }] = await Promise.all([
+    sb
+      .from("versoes_app")
+      .select("versao, codigo_build, pacote, assinatura_sha256")
+      .eq("plataforma", plataforma)
+      .eq("status", "publicada")
+      .maybeSingle(),
+    sb
+      .from("versoes_app")
+      .select("codigo_build")
+      .eq("plataforma", plataforma)
+      .order("codigo_build", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+
+  if (pub && build <= pub.codigo_build)
+    return build === pub.codigo_build
+      ? `${prefixo}Este arquivo é o build ${build}, igual ao publicado. Gere uma versão nova no app.`
+      : `${prefixo}Este arquivo é o build ${build}, menor que o publicado (build ${pub.codigo_build}). Gere uma versão nova no app.`;
+  if (ultima && build <= ultima.codigo_build)
+    return `${prefixo}Este arquivo é o build ${build}, mas já existe o build ${ultima.codigo_build} nesta plataforma (rascunho ou arquivada). O build precisa ser maior.`;
+
+  if (pub && lido) {
+    if (pub.pacote && lido.pacote !== pub.pacote)
+      return `${prefixo}Este APK é do pacote ${lido.pacote}, diferente do da versão publicada (${pub.pacote}). O Android trataria como outro app.`;
+    if (pub.assinatura_sha256 && lido.assinatura !== pub.assinatura_sha256)
+      return `${prefixo}A assinatura deste APK é diferente da versão publicada. O Android não instalaria por cima. Este arquivo: ${fmtDigital(lido.assinatura)} · Publicada (${pub.versao}): ${fmtDigital(pub.assinatura_sha256)}`;
+  }
+  return null;
+}
+
+const regexChaveEnvio = (p: Plataforma) => new RegExp(`^envios/${p}-[0-9a-f-]{36}\\.${EXTENSAO[p]}$`);
+
+/**
+ * Gera a URL assinada para o navegador enviar o arquivo direto ao R2, numa
+ * chave temporária (envios/…). Antes, confere os números que o navegador leu
+ * do arquivo (só para recusar cedo; quem decide é criarVersao, lendo o arquivo).
  */
 export async function pedirUrlEnvio(dados: {
   plataforma: string;
   versao: string;
   build: number;
+  pacote?: string;
+  assinatura?: string;
+  tambemFiretv?: boolean;
   nomeArquivo: string;
   tamanho: number;
 }): Promise<{ ok: true; chave: string; url: string } | { ok: false; erro: string }> {
   await exigirAdmin();
-  const erro = await conferirNumeros(dados.plataforma, dados.versao.trim(), dados.build);
-  if (erro) return { ok: false, erro };
-  const plataforma = dados.plataforma as keyof typeof EXTENSAO;
+  if (!ehPlataforma(dados.plataforma)) return { ok: false, erro: "Plataforma inválida." };
+  const plataforma = dados.plataforma;
   const ext = EXTENSAO[plataforma];
   if (!dados.nomeArquivo.toLowerCase().endsWith("." + ext))
     return { ok: false, erro: `Para esta plataforma o arquivo precisa ser .${ext}.` };
   if (!(dados.tamanho > 0)) return { ok: false, erro: "O arquivo está vazio." };
   if (dados.tamanho > TAMANHO_MAXIMO) return { ok: false, erro: "Arquivo maior que 1 GB." };
-  const chave = `${plataforma}/${dados.versao.trim()}-${dados.build}-${randomUUID().slice(0, 8)}.${ext}`;
+
+  const sb = await criarClienteServidor();
+  const lido = dados.pacote && dados.assinatura ? { pacote: dados.pacote, assinatura: dados.assinatura } : null;
+  const alvos = destinos(plataforma, !!dados.tambemFiretv);
+  for (const p of alvos) {
+    const erro = await conferir(sb, p, String(dados.versao ?? "").trim(), Number(dados.build), lido, alvos.length > 1);
+    if (erro) return { ok: false, erro };
+  }
+
+  const chave = `envios/${plataforma}-${randomUUID()}.${ext}`;
   try {
     return { ok: true, chave, url: await urlEnvio(chave) };
   } catch (e) {
@@ -61,8 +123,11 @@ export async function pedirUrlEnvio(dados: {
 }
 
 /**
- * Cria a versão depois do envio: confere a extensão e o formato do arquivo,
- * salva o tamanho e calcula o SHA-256 lendo o arquivo do R2. Opcionalmente publica.
+ * Cria a versão depois do envio. Para formatos com leitor (.apk), versão,
+ * build, pacote e assinatura vêm SEMPRE do arquivo guardado no R2: os números
+ * mandados pelo navegador são ignorados. Confere o formato, calcula tamanho e
+ * SHA-256, copia o arquivo para a chave final de cada plataforma (cópia própria)
+ * e, se pedido, publica.
  */
 export async function criarVersao(dados: {
   plataforma: string;
@@ -72,61 +137,118 @@ export async function criarVersao(dados: {
   obrigatoria: boolean;
   chave: string | null;
   publicar: boolean;
+  tambemFiretv?: boolean;
 }): Promise<Resultado> {
   const eu = await exigirAdmin();
-  const versao = dados.versao.trim();
-  const erro = await conferirNumeros(dados.plataforma, versao, dados.build);
-  if (erro) return { ok: false, erro };
-  const plataforma = dados.plataforma as keyof typeof EXTENSAO;
+  if (!ehPlataforma(dados.plataforma)) return { ok: false, erro: "Plataforma inválida." };
+  const plataforma = dados.plataforma;
   const ext = EXTENSAO[plataforma];
+  const lerDoArquivo = temLeitor(ext);
+  const alvos = destinos(plataforma, !!dados.tambemFiretv);
+  const sb = await criarClienteServidor();
 
-  let arquivo: { arquivo_chave: string; tamanho: number; sha256: string } | null = null;
-  if (dados.chave) {
-    const chave = dados.chave;
-    // A chave precisa ser desta plataforma, desta versão e com a extensão certa.
-    if (!chave.startsWith(`${plataforma}/${versao}-${dados.build}-`) || !chave.endsWith("." + ext) || chave.includes(".."))
-      return { ok: false, erro: "Arquivo enviado não confere com a versão." };
+  if (lerDoArquivo && !dados.chave) return { ok: false, erro: `Escolha o arquivo .${ext}.` };
+  if (dados.chave && !regexChaveEnvio(plataforma).test(dados.chave))
+    return { ok: false, erro: "Arquivo enviado não confere com a plataforma." };
+
+  const temporaria = dados.chave;
+  const descartar = async () => {
+    if (temporaria) await apagarObjeto(temporaria).catch(() => {});
+  };
+
+  let versao = String(dados.versao ?? "").trim();
+  let build = Number(dados.build);
+  let lido: InfoArquivo | null = null;
+  let arquivo: { tamanho: number; sha256: string } | null = null;
+
+  if (temporaria) {
     try {
-      const tamanho = await tamanhoObjeto(chave);
+      const tamanho = await tamanhoObjeto(temporaria);
       if (tamanho == null) return { ok: false, erro: "O arquivo não chegou ao armazenamento. Envie de novo." };
-      const lido = await lerSha256(chave);
-      if (!formatoConfere(ext, lido.inicio)) {
-        await apagarObjeto(chave);
+      if (lerDoArquivo) {
+        try {
+          lido = await lerArquivo(ext, fonteR2(temporaria, tamanho));
+        } catch (e) {
+          await descartar();
+          return { ok: false, erro: e instanceof ErroLeitura ? e.message : `O arquivo não é um .${ext} válido.` };
+        }
+        versao = lido.versao;
+        build = lido.build;
+      }
+      const sha = await lerSha256(temporaria);
+      if (!formatoConfere(ext, sha.inicio)) {
+        await descartar();
         return { ok: false, erro: `O arquivo não é um .${ext} válido.` };
       }
-      arquivo = { arquivo_chave: chave, tamanho, sha256: lido.sha256 };
+      arquivo = { tamanho, sha256: sha.sha256 };
     } catch (e) {
       return { ok: false, erro: (e as Error).message };
     }
   }
 
-  const sb = await criarClienteServidor();
-  const { data: nova, error } = await sb
-    .from("versoes_app")
-    .insert({
-      plataforma,
-      versao,
-      codigo_build: dados.build,
-      notas: dados.notas.trim(),
-      obrigatoria: dados.obrigatoria,
-      criado_por: eu.id,
-      ...(arquivo ?? {}),
-    })
-    .select("id")
-    .single();
-  if (error || !nova) {
-    if (arquivo) await apagarObjeto(arquivo.arquivo_chave).catch(() => {});
-    return { ok: false, erro: error?.message ?? "Não foi possível salvar a versão." };
+  for (const p of alvos) {
+    const erro = await conferir(sb, p, versao, build, lido, alvos.length > 1);
+    if (erro) {
+      await descartar();
+      return { ok: false, erro };
+    }
   }
 
+  // Cópia própria do arquivo para cada plataforma (arquivar/apagar uma nunca afeta a outra).
+  const chaves = new Map<Plataforma, string>();
+  const criadas: string[] = [];
+  const desfazer = async () => {
+    if (criadas.length) await sb.from("versoes_app").delete().in("id", criadas);
+    await Promise.all([...chaves.values()].map((c) => apagarObjeto(c).catch(() => {})));
+  };
+  try {
+    if (temporaria) {
+      for (const p of alvos) {
+        const final = `${p}/${versao}-${build}-${randomUUID().slice(0, 8)}.${ext}`;
+        await copiarObjeto(temporaria, final);
+        chaves.set(p, final);
+      }
+      await descartar();
+    }
+
+    for (const p of alvos) {
+      const { data: nova, error } = await sb
+        .from("versoes_app")
+        .insert({
+          plataforma: p,
+          versao,
+          codigo_build: build,
+          notas: String(dados.notas ?? "").trim(),
+          obrigatoria: !!dados.obrigatoria,
+          criado_por: eu.id,
+          ...(arquivo ? { arquivo_chave: chaves.get(p), tamanho: arquivo.tamanho, sha256: arquivo.sha256 } : {}),
+          ...(lido ? { pacote: lido.pacote, assinatura_sha256: lido.assinatura, min_sdk: lido.minSdk } : {}),
+        })
+        .select("id")
+        .single();
+      if (error || !nova) throw new Error(error?.message ?? "Não foi possível salvar a versão.");
+      criadas.push(nova.id);
+    }
+  } catch (e) {
+    await desfazer();
+    await descartar();
+    return { ok: false, erro: (e as Error).message };
+  }
+
+  const onde = alvos.length > 1 ? " no Android e no Fire TV" : "";
   if (dados.publicar) {
-    const { error: e2 } = await sb.rpc("admin_publicar_versao", { p_versao_id: nova.id });
+    for (const id of criadas) {
+      const { error } = await sb.rpc("admin_publicar_versao", { p_versao_id: id });
+      if (error) {
+        atualizar();
+        return { ok: false, erro: `Versão salva como rascunho. ${error.message}` };
+      }
+    }
     atualizar();
-    if (e2) return { ok: false, erro: `Versão salva como rascunho. ${e2.message}` };
-    return { ok: true, mensagem: `Versão ${versao} publicada · o site e o app mostram a nova versão em até 1 minuto` };
+    return { ok: true, mensagem: `Versão ${versao} publicada${onde} · o site e o app mostram a nova versão em até 1 minuto` };
   }
   atualizar();
-  return { ok: true, mensagem: `Versão ${versao} salva como rascunho` };
+  return { ok: true, mensagem: `Versão ${versao} salva como rascunho${onde}` };
 }
 
 /** Publica uma versão (ou volta para uma antiga). A publicada atual vira arquivada. */

@@ -783,12 +783,15 @@ export type Database = {
       versoes_app: {
         Row: {
           arquivo_chave: string | null
+          assinatura_sha256: string | null
           codigo_build: number
           criado_em: string
           criado_por: string | null
           id: string
+          min_sdk: number | null
           notas: string
           obrigatoria: boolean
+          pacote: string | null
           plataforma: string
           publicada_em: string | null
           publicado_por: string | null
@@ -800,12 +803,15 @@ export type Database = {
         ComputedFields: never
         Insert: {
           arquivo_chave?: string | null
+          assinatura_sha256?: string | null
           codigo_build: number
           criado_em?: string
           criado_por?: string | null
           id?: string
+          min_sdk?: number | null
           notas?: string
           obrigatoria?: boolean
+          pacote?: string | null
           plataforma: string
           publicada_em?: string | null
           publicado_por?: string | null
@@ -816,12 +822,15 @@ export type Database = {
         }
         Update: {
           arquivo_chave?: string | null
+          assinatura_sha256?: string | null
           codigo_build?: number
           criado_em?: string
           criado_por?: string | null
           id?: string
+          min_sdk?: number | null
           notas?: string
           obrigatoria?: boolean
+          pacote?: string | null
           plataforma?: string
           publicada_em?: string | null
           publicado_por?: string | null
