@@ -18,7 +18,7 @@ export default async function PaginaVersoes({ searchParams }: PageProps<"/versoe
     sb.from("plataformas_app").select("plataforma, nome, forma_principal, ordem").order("ordem"),
     sb
       .from("versoes_app")
-      .select("id, plataforma, versao, codigo_build, notas, obrigatoria, status, arquivo_chave, tamanho, sha256, criado_em, publicada_em")
+      .select("id, plataforma, versao, codigo_build, notas, obrigatoria, status, arquivo_chave, tamanho, sha256, criado_em, publicada_em, arquivo_removido_em")
       .order("codigo_build", { ascending: false }),
     sb
       .from("formas_instalacao")

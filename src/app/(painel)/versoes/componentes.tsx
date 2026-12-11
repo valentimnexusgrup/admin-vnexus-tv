@@ -228,6 +228,7 @@ export type Versao = {
   sha256: string | null;
   criado_em: string;
   publicada_em: string | null;
+  arquivo_removido_em: string | null;
 };
 
 const PILULA: Record<string, string> = { publicada: "pill ativo", rascunho: "pill vencendo", arquivada: "pill bloqueado" };
@@ -254,6 +255,7 @@ export function HistoricoVersoes({ plataforma, nome, versoes }: { plataforma: Pl
           Nova versão
         </button>
       </div>
+      <p className="adesc">Guardamos o arquivo da versão publicada e das 2 anteriores. As mais antigas ficam só no histórico.</p>
       <div className="acard np">
         <table className="atable">
           <thead>
@@ -268,8 +270,20 @@ export function HistoricoVersoes({ plataforma, nome, versoes }: { plataforma: Pl
           </thead>
           <tbody>
             {versoes.length ? (
-              versoes.map((v) => (
-                <tr key={v.id} style={{ cursor: "default" }} title={v.sha256 ? `SHA-256: ${v.sha256}` : "Sem arquivo"}>
+              versoes.map((v) => {
+                const removido = !!v.arquivo_removido_em;
+                return (
+                <tr
+                  key={v.id}
+                  style={{ cursor: "default" }}
+                  title={
+                    removido
+                      ? `Arquivo removido em ${fmtD(v.arquivo_removido_em)}. A versão fica só no histórico.`
+                      : v.sha256
+                        ? `SHA-256: ${v.sha256}`
+                        : "Sem arquivo"
+                  }
+                >
                   <td>
                     <b>{v.versao}</b> <span style={{ color: "var(--mu)" }}>· build {v.codigo_build}</span>
                   </td>
@@ -277,6 +291,14 @@ export function HistoricoVersoes({ plataforma, nome, versoes }: { plataforma: Pl
                   <td>{fmtTamanho(v.tamanho)}</td>
                   <td>
                     <span className={PILULA[v.status]}>{v.status}</span>
+                    {removido && (
+                      <>
+                        {" "}
+                        <span className="ltag" title={`Arquivo removido em ${fmtD(v.arquivo_removido_em)}`}>
+                          arquivo removido
+                        </span>
+                      </>
+                    )}
                   </td>
                   <td>{v.obrigatoria ? "Sim" : "Não"}</td>
                   <td className="r">
@@ -286,7 +308,7 @@ export function HistoricoVersoes({ plataforma, nome, versoes }: { plataforma: Pl
                           Publicar
                         </button>
                       )}
-                      {v.status === "arquivada" && (
+                      {v.status === "arquivada" && !removido && (
                         <button
                           className="abtn sm"
                           disabled={pendente}
@@ -303,7 +325,8 @@ export function HistoricoVersoes({ plataforma, nome, versoes }: { plataforma: Pl
                     </span>
                   </td>
                 </tr>
-              ))
+                );
+              })
             ) : (
               <tr style={{ cursor: "default" }}>
                 <td colSpan={6} className="aempty">

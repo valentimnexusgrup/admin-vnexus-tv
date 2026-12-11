@@ -783,6 +783,7 @@ export type Database = {
       versoes_app: {
         Row: {
           arquivo_chave: string | null
+          arquivo_removido_em: string | null
           assinatura_sha256: string | null
           codigo_build: number
           criado_em: string
@@ -803,6 +804,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           arquivo_chave?: string | null
+          arquivo_removido_em?: string | null
           assinatura_sha256?: string | null
           codigo_build: number
           criado_em?: string
@@ -822,6 +824,7 @@ export type Database = {
         }
         Update: {
           arquivo_chave?: string | null
+          arquivo_removido_em?: string | null
           assinatura_sha256?: string | null
           codigo_build?: number
           criado_em?: string

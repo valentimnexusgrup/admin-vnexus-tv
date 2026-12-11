@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { exigirAdmin } from "@/lib/auth";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { apagarObjeto, copiarObjeto, fonteR2, lerSha256, tamanhoObjeto, urlEnvio } from "@/lib/r2";
+import { AVISO_LIMPEZA, limparDepoisDePublicar } from "@/lib/retencao";
 import { ErroLeitura, fmtDigital, lerArquivo, temLeitor, type InfoArquivo } from "@/lib/leitor-arquivo";
 import {
   EXTENSAO,
@@ -244,7 +245,9 @@ export async function criarVersao(dados: {
         return { ok: false, erro: `Versão salva como rascunho. ${error.message}` };
       }
     }
+    const limpou = await limparDepoisDePublicar(sb, alvos);
     atualizar();
+    if (!limpou) return { ok: true, mensagem: AVISO_LIMPEZA };
     return { ok: true, mensagem: `Versão ${versao} publicada${onde} · o site e o app mostram a nova versão em até 1 minuto` };
   }
   atualizar();
@@ -257,8 +260,11 @@ export async function publicarVersao(id: string, voltar: boolean): Promise<Resul
   const sb = await criarClienteServidor();
   const { data, error } = await sb.rpc("admin_publicar_versao", { p_versao_id: id });
   if (error) return { ok: false, erro: error.message };
+  const publicada = data as { versao?: string; plataforma?: string } | null;
+  const limpou = publicada?.plataforma ? await limparDepoisDePublicar(sb, [publicada.plataforma]) : true;
   atualizar();
-  const versao = (data as { versao?: string } | null)?.versao ?? "";
+  if (!limpou) return { ok: true, mensagem: AVISO_LIMPEZA };
+  const versao = publicada?.versao ?? "";
   return {
     ok: true,
     mensagem: voltar
