@@ -7,6 +7,7 @@ import { Icone } from "@/components/icones";
 import { Avatar, Pilula } from "@/components/painel/comuns";
 import { BotaoPagamento, BotaoWhatsApp } from "@/components/painel/botoes";
 import { useToast } from "@/components/painel/toast";
+import { FalhasFicha } from "@/components/painel/falhas-ficha";
 import { brl, difDias, fmtD, hojeISO, quando, uStatus } from "@/lib/formato";
 import {
   alternarBloqueio,
@@ -216,6 +217,8 @@ export function FichaUsuario({ diasAviso }: { diasAviso: number }) {
         <h5>Anotações</h5>
         <Anotacoes key={u.id} usuarioId={u.id} inicial={u.observacoes} />
       </div>
+
+      <FalhasFicha key={`falhas-${u.id}`} usuarioId={u.id} usuario={u.usuario} nome={u.nome} />
       {excluindo && (
         <ModalExcluir
           ficha={u}

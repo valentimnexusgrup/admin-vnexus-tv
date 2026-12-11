@@ -228,6 +228,107 @@ export type Database = {
           },
         ]
       }
+      falhas_reproducao: {
+        Row: {
+          aparelho_id: string | null
+          atualizado_em: string
+          build_app: number | null
+          categoria: string
+          codec_audio: string | null
+          codec_video: string | null
+          codigo: string
+          conteudo_id: string | null
+          criado_em: string
+          detalhe: string | null
+          dia: string
+          extensao: string | null
+          id: string
+          modelo_aparelho: string | null
+          ocorrido_em: string
+          perfil_id: string
+          plataforma: string | null
+          repeticoes: number
+          tentativas: number | null
+          tipo_conteudo: string | null
+          titulo: string | null
+          versao_android: string | null
+          versao_app: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          aparelho_id?: string | null
+          atualizado_em?: string
+          build_app?: number | null
+          categoria: string
+          codec_audio?: string | null
+          codec_video?: string | null
+          codigo: string
+          conteudo_id?: string | null
+          criado_em?: string
+          detalhe?: string | null
+          dia: string
+          extensao?: string | null
+          id?: string
+          modelo_aparelho?: string | null
+          ocorrido_em: string
+          perfil_id: string
+          plataforma?: string | null
+          repeticoes?: number
+          tentativas?: number | null
+          tipo_conteudo?: string | null
+          titulo?: string | null
+          versao_android?: string | null
+          versao_app?: string | null
+        }
+        Update: {
+          aparelho_id?: string | null
+          atualizado_em?: string
+          build_app?: number | null
+          categoria?: string
+          codec_audio?: string | null
+          codec_video?: string | null
+          codigo?: string
+          conteudo_id?: string | null
+          criado_em?: string
+          detalhe?: string | null
+          dia?: string
+          extensao?: string | null
+          id?: string
+          modelo_aparelho?: string | null
+          ocorrido_em?: string
+          perfil_id?: string
+          plataforma?: string | null
+          repeticoes?: number
+          tentativas?: number | null
+          tipo_conteudo?: string | null
+          titulo?: string | null
+          versao_android?: string | null
+          versao_app?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "falhas_reproducao_aparelho_id_fkey"
+            columns: ["aparelho_id"]
+            isOneToOne: false
+            referencedRelation: "aparelhos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "falhas_reproducao_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "painel_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "falhas_reproducao_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       favoritos: {
         Row: {
           conteudo: string
@@ -993,6 +1094,34 @@ export type Database = {
         Args: { p_aparelho_id: string }
         Returns: Json
       }
+      admin_falhas_do_usuario: {
+        Args: { p_usuario_id: string }
+        Returns: {
+          aparelho_nome: string
+          build_app: number
+          categoria: string
+          codec_audio: string
+          codec_video: string
+          codigo: string
+          conteudo_id: string
+          detalhe: string
+          extensao: string
+          id: string
+          modelo_aparelho: string
+          ocorrido_em: string
+          plataforma: string
+          repeticoes: number
+          tentativas: number
+          tipo_conteudo: string
+          titulo: string
+          versao_android: string
+          versao_app: string
+        }[]
+      }
+      admin_limpar_falhas_antigas: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       admin_preparar_exclusao: {
         Args: { p_apagar_pagamentos?: boolean; p_usuario_id: string }
         Returns: Json
@@ -1018,6 +1147,7 @@ export type Database = {
         Returns: Json
       }
       admin_remover_lista: { Args: { p_usuario_id: string }; Returns: Json }
+      admin_resumo_falhas: { Args: { p_dias?: number }; Returns: Json }
       admin_salvar_site_faq: { Args: { p_itens: Json }; Returns: undefined }
       calcular_status_mensalidade: {
         Args: {
@@ -1032,8 +1162,14 @@ export type Database = {
         Returns: number
       }
       exigir_admin: { Args: Record<PropertyKey, never>; Returns: undefined }
+      falha_inteiro: {
+        Args: { p: Json; p_max: number; p_min: number }
+        Returns: number
+      }
+      falha_texto: { Args: { p: Json; p_limite: number }; Returns: string }
       hoje_br: { Args: Record<PropertyKey, never>; Returns: string }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      registrar_falha_reproducao: { Args: { dados: Json }; Returns: Json }
       usuario_disponivel: { Args: { p_usuario: string }; Returns: boolean }
       usuario_vencendo: { Args: { p_usuario_id: string }; Returns: boolean }
       verificar_acesso: { Args: { p_device_id?: string }; Returns: Json }

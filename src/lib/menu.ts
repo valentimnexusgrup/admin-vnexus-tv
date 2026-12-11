@@ -4,6 +4,8 @@ import type { NomeIcone } from "@/components/icones";
 export const MENU: { chave: string; rotulo: string; icone: NomeIcone; rota: string }[] = [
   { chave: "dash", rotulo: "Visão geral", icone: "grid", rota: "/" },
   { chave: "users", rotulo: "Usuários", icone: "user", rota: "/usuarios" },
+  // Função nova pedida pelo Eliel (10/12/2026, pedido nº 3); não existe no protótipo.
+  { chave: "falhas", rotulo: "Falhas de reprodução", icone: "live", rota: "/falhas" },
   { chave: "pending", rotulo: "Cadastros pendentes", icone: "bell", rota: "/cadastros" },
   { chave: "payments", rotulo: "Mensalidades", icone: "refresh", rota: "/mensalidades" },
   { chave: "lists", rotulo: "Listas enviadas", icone: "list", rota: "/listas" },
