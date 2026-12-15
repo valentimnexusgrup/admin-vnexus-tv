@@ -1161,6 +1161,10 @@ export type Database = {
         Args: { p_chave: string; p_padrao: number }
         Returns: number
       }
+      device_id_valido: {
+        Args: { p: string; p_so_novo?: boolean }
+        Returns: boolean
+      }
       exigir_admin: { Args: Record<PropertyKey, never>; Returns: undefined }
       falha_inteiro: {
         Args: { p: Json; p_max: number; p_min: number }
@@ -1169,7 +1173,26 @@ export type Database = {
       falha_texto: { Args: { p: Json; p_limite: number }; Returns: string }
       hoje_br: { Args: Record<PropertyKey, never>; Returns: string }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      migrar_device_id: {
+        Args: { p_antigo: string; p_novo: string }
+        Returns: Json
+      }
+      registrar_aparelho: {
+        Args: {
+          p_device_id: string
+          p_modelo: string
+          p_nome: string
+          p_plataforma: string
+          p_versao_app: string
+        }
+        Returns: Json
+      }
       registrar_falha_reproducao: { Args: { dados: Json }; Returns: Json }
+      remover_aparelho: { Args: { p_aparelho_id: string }; Returns: Json }
+      situacao_telas: {
+        Args: { p_device_id: string; p_uid: string }
+        Returns: Json
+      }
       usuario_disponivel: { Args: { p_usuario: string }; Returns: boolean }
       usuario_vencendo: { Args: { p_usuario_id: string }; Returns: boolean }
       verificar_acesso: { Args: { p_device_id?: string }; Returns: Json }

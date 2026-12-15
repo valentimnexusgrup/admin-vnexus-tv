@@ -33,6 +33,7 @@ export function FichaUsuario({ diasAviso }: { diasAviso: number }) {
   const [ficha, setFicha] = useState<Ficha | null>(null);
   const [pendente, iniciar] = useTransition();
   const [excluindo, setExcluindo] = useState(false);
+  const [desconectar, setDesconectar] = useState<{ id: string; nome: string } | null>(null);
   const atual = useRef<string | null>(null);
 
   const recarregar = useCallback(async () => {
@@ -181,9 +182,12 @@ export function FichaUsuario({ diasAviso }: { diasAviso: number }) {
               <span>
                 {a.nome}
                 <br />
-                <small>{a.assistindo ? "assistindo agora" : quando(a.ultimo_acesso, hoje)}</small>
+                <small>
+                  {a.assistindo ? "assistindo agora" : `último acesso ${quando(a.ultimo_acesso, hoje)}`}
+                  {a.versao_app ? ` · app ${a.versao_app}` : ""}
+                </small>
               </span>
-              <button className="abtn sm ghost" disabled={pendente} onClick={() => executar(() => desconectarAparelho(a.id))}>
+              <button className="abtn sm ghost" disabled={pendente} onClick={() => setDesconectar({ id: a.id, nome: a.nome })}>
                 Desconectar
               </button>
             </div>
@@ -219,6 +223,42 @@ export function FichaUsuario({ diasAviso }: { diasAviso: number }) {
       </div>
 
       <FalhasFicha key={`falhas-${u.id}`} usuarioId={u.id} usuario={u.usuario} nome={u.nome} />
+      {desconectar && (
+        <div className="amodal" onClick={(e) => e.target === e.currentTarget && !pendente && setDesconectar(null)}>
+          <div className="acard" style={{ width: 440 }}>
+            <div className="ach">
+              <b>Desconectar aparelho</b>
+              <button className="aicon" onClick={() => setDesconectar(null)} disabled={pendente} aria-label="Fechar">
+                <Icone nome="close" s />
+              </button>
+            </div>
+            <p className="adesc" style={{ margin: "0 0 14px" }}>
+              <b>{desconectar.nome}</b>
+              <br />
+              O aparelho sai da conta. Se a pessoa entrar de novo nele, ele volta a ocupar uma tela.
+            </p>
+            <div className="two">
+              <button className="abtn ghost" onClick={() => setDesconectar(null)} disabled={pendente}>
+                Cancelar
+              </button>
+              <button
+                className="abtn ghost danger"
+                disabled={pendente}
+                onClick={() => {
+                  const id = desconectar.id;
+                  executar(async () => {
+                    const r = await desconectarAparelho(id);
+                    setDesconectar(null);
+                    return r;
+                  });
+                }}
+              >
+                {pendente ? "Desconectando…" : "Desconectar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {excluindo && (
         <ModalExcluir
           ficha={u}

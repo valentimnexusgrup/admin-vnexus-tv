@@ -22,7 +22,7 @@ export type Ficha = {
   vencimento: string | null;
   status_mensalidade: string | null;
   lista: { tipo: string; servidor: string; temLogin: boolean } | null;
-  aparelhos: { id: string; nome: string; assistindo: boolean; ultimo_acesso: string }[];
+  aparelhos: { id: string; nome: string; assistindo: boolean; ultimo_acesso: string; versao_app: string | null }[];
   pagamentos: { id: string; pago_em: string; forma: string; valor: number }[];
   pagamentos_qtd: number;
   pagamentos_total: number;
@@ -56,7 +56,7 @@ export async function carregarFicha(usuario: string): Promise<Ficha | null> {
       .maybeSingle(),
     sb
       .from("aparelhos")
-      .select("id, nome, plataforma, ultimo_acesso, assistindo_agora")
+      .select("id, nome, plataforma, ultimo_acesso, assistindo_agora, versao_app")
       .eq("usuario_id", u.id)
       .eq("ativo", true)
       .order("criado_em"),
@@ -96,6 +96,7 @@ export async function carregarFicha(usuario: string): Promise<Ficha | null> {
       nome: `${a.nome} · ${NOME_PLATAFORMA[a.plataforma] ?? a.plataforma}`,
       assistindo: a.assistindo_agora && Date.parse(a.ultimo_acesso) >= limiteAoVivo,
       ultimo_acesso: a.ultimo_acesso,
+      versao_app: a.versao_app,
     })),
     pagamentos: (pags.data ?? []).map((p) => ({
       id: p.id,
@@ -137,7 +138,7 @@ export async function desconectarAparelho(aparelhoId: string): Promise<Resultado
   const { error } = await sb.rpc("admin_desconectar_aparelho", { p_aparelho_id: aparelhoId });
   if (error) return { ok: false, erro: error.message };
   revalidatePath("/", "layout");
-  return { ok: true, mensagem: "Aparelho desconectado" };
+  return { ok: true, mensagem: "Aparelho desconectado" }; // apaga a linha (prompt 10)
 }
 
 export async function removerLista(usuarioId: string): Promise<Resultado> {
