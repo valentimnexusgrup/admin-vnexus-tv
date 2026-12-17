@@ -144,6 +144,9 @@ select.ainput option{background:#12101b}
 .dsec{margin-top:16px;padding:14px;border-radius:14px;background:rgba(255,255,255,.03)}
 .dsec h5{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);margin-bottom:6px}
 .amodal{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:rgba(5,4,10,.7);backdrop-filter:blur(6px)}
+/* Janela maior que a tela (ex.: Nova versão com APK): rola dentro da janela. Pedido do Eliel em 16/12/2026. */
+.amodal{padding:24px}
+.amodal>.acard{max-height:calc(100dvh - 48px);overflow-y:auto}
 .adm .tg{cursor:pointer}
 .adm .toast{bottom:24px}
 
