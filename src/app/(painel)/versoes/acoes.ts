@@ -36,6 +36,8 @@ function destinos(plataforma: Plataforma, tambemFiretv: boolean): Plataforma[] {
 /**
  * Confere versão, build e (quando o arquivo foi lido) pacote e assinatura
  * contra a versão publicada da plataforma. A primeira versão publicada vira a referência.
+ * .apk (Android, Fire TV): assinatura obrigatória e igual à publicada.
+ * .exe (Windows): "pacote" = ProductName; sem assinatura por enquanto (instalador não assinado).
  */
 async function conferir(
   sb: Sb,
@@ -72,11 +74,15 @@ async function conferir(
   if (ultima && build <= ultima.codigo_build)
     return `${prefixo}Este arquivo é o build ${build}, mas já existe o build ${ultima.codigo_build} nesta plataforma (rascunho ou arquivada). O build precisa ser maior.`;
 
+  const ehExe = EXTENSAO[plataforma] === "exe";
+  if (lido && !ehExe && !lido.assinatura) return `${prefixo}O APK não está assinado.`;
   if (pub && lido) {
     if (pub.pacote && lido.pacote !== pub.pacote)
-      return `${prefixo}Este APK é do pacote ${lido.pacote}, diferente do da versão publicada (${pub.pacote}). O Android trataria como outro app.`;
-    if (pub.assinatura_sha256 && lido.assinatura !== pub.assinatura_sha256)
-      return `${prefixo}A assinatura deste APK é diferente da versão publicada. O Android não instalaria por cima. Este arquivo: ${fmtDigital(lido.assinatura)} · Publicada (${pub.versao}): ${fmtDigital(pub.assinatura_sha256)}`;
+      return ehExe
+        ? `${prefixo}O nome do produto deste instalador é "${lido.pacote}", diferente do da versão publicada ("${pub.pacote}").`
+        : `${prefixo}Este APK é do pacote ${lido.pacote}, diferente do da versão publicada (${pub.pacote}). O Android trataria como outro app.`;
+    if (!ehExe && pub.assinatura_sha256 && lido.assinatura !== pub.assinatura_sha256)
+      return `${prefixo}A assinatura deste APK é diferente da versão publicada. O Android não instalaria por cima. Este arquivo: ${fmtDigital(lido.assinatura ?? "")} · Publicada (${pub.versao}): ${fmtDigital(pub.assinatura_sha256)}`;
   }
   return null;
 }
@@ -108,7 +114,15 @@ export async function pedirUrlEnvio(dados: {
   if (dados.tamanho > TAMANHO_MAXIMO) return { ok: false, erro: "Arquivo maior que 1 GB." };
 
   const sb = await criarClienteServidor();
-  const lido = dados.pacote && dados.assinatura ? { pacote: dados.pacote, assinatura: dados.assinatura } : null;
+  // .apk: só confere cedo quando o navegador leu pacote e assinatura. .exe: não tem assinatura (null).
+  const lido =
+    ext === "exe"
+      ? dados.pacote
+        ? { pacote: dados.pacote, assinatura: null }
+        : null
+      : dados.pacote && dados.assinatura
+        ? { pacote: dados.pacote, assinatura: dados.assinatura }
+        : null;
   const alvos = destinos(plataforma, !!dados.tambemFiretv);
   for (const p of alvos) {
     const erro = await conferir(sb, p, String(dados.versao ?? "").trim(), Number(dados.build), lido, alvos.length > 1);

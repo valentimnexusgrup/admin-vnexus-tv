@@ -422,7 +422,7 @@ function ModalNovaVersao({
           versao,
           build: Number(build),
           pacote: lido?.pacote,
-          assinatura: lido?.assinatura,
+          assinatura: lido?.assinatura ?? undefined,
           tambemFiretv,
           nomeArquivo: arquivo.name,
           tamanho: arquivo.size,
@@ -510,7 +510,15 @@ function ModalNovaVersao({
             {erroArquivo}
           </p>
         )}
-        {lido && (
+        {lido && ext === "exe" && (
+          <div style={{ marginTop: 8 }}>
+            <div className="kv">
+              <span>Produto</span>
+              <b>{lido.pacote}</b>
+            </div>
+          </div>
+        )}
+        {lido && ext !== "exe" && (
           <div style={{ marginTop: 8 }}>
             <div className="kv">
               <span>Pacote</span>
@@ -524,7 +532,7 @@ function ModalNovaVersao({
               <span>Assinatura ({lido.esquema}) · SHA-256 do certificado</span>
             </div>
             <p className="adesc" style={{ marginTop: 6, marginBottom: 0, wordBreak: "break-all", fontFamily: "monospace" }}>
-              {fmtDigital(lido.assinatura)}
+              {fmtDigital(lido.assinatura ?? "")}
             </p>
           </div>
         )}
@@ -537,7 +545,9 @@ function ModalNovaVersao({
           {etapa
             ? `${etapa}${progresso !== null && progresso < 100 ? ` ${progresso}%` : ""}`
             : automatico
-              ? "O painel confere de novo, no servidor, a versão, o build, o pacote e a assinatura, salva o tamanho e calcula o SHA-256."
+              ? ext === "exe"
+                ? "O painel confere de novo, no servidor, a versão, o build e o nome do produto, salva o tamanho e calcula o SHA-256."
+                : "O painel confere de novo, no servidor, a versão, o build, o pacote e a assinatura, salva o tamanho e calcula o SHA-256."
               : "O painel confere o formato, salva o tamanho e calcula o SHA-256."}
         </p>
         {plataforma === "android" && (

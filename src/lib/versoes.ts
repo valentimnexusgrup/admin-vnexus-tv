@@ -1,6 +1,6 @@
 /** Regras das versões do app usadas no painel e nas rotas públicas. */
 
-export const PLATAFORMAS = ["android", "firetv", "webos", "tizen", "ios"] as const;
+export const PLATAFORMAS = ["android", "firetv", "webos", "tizen", "ios", "windows"] as const;
 export type Plataforma = (typeof PLATAFORMAS)[number];
 
 export function ehPlataforma(p: string): p is Plataforma {
@@ -14,6 +14,7 @@ export const EXTENSAO: Record<Plataforma, string> = {
   webos: "ipk",
   tizen: "wgt",
   ios: "ipa",
+  windows: "exe",
 };
 
 export const TIPOS_FORMA = ["arquivo", "loja_oficial", "testflight", "app_web", "link_externo"] as const;
@@ -41,9 +42,10 @@ export function fmtTamanho(bytes: number | null | undefined) {
 
 /**
  * Confere o começo do arquivo: .apk, .ipa e .wgt são ZIP ("PK\x03\x04");
- * .ipk é um pacote "ar" ("!<arch>\n").
+ * .ipk é um pacote "ar" ("!<arch>\n"); .exe é um executável do Windows ("MZ").
  */
 export function formatoConfere(ext: string, inicio: Uint8Array) {
+  if (ext === "exe") return inicio[0] === 0x4d && inicio[1] === 0x5a;
   const zip = inicio[0] === 0x50 && inicio[1] === 0x4b && inicio[2] === 0x03 && inicio[3] === 0x04;
   if (ext === "ipk") return new TextDecoder().decode(inicio) === "!<arch>\n";
   return zip;
@@ -56,4 +58,5 @@ export const NOME_CURTO: Record<Plataforma, string> = {
   webos: "Smart TV LG",
   tizen: "Smart TV Samsung",
   ios: "iPhone / iPad",
+  windows: "Windows",
 };
