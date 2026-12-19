@@ -32,6 +32,10 @@ export type PlataformaPublica = {
   sha256: string | null;
   link: string;
   formas: FormaPublica[];
+  /** Só no windows (prompt 14): Ed25519 em base64 dos 32 bytes brutos do sha256, ou null. */
+  assinatura?: string | null;
+  /** Só no windows: identificador da chave que assinou (ex.: win-1), ou null. */
+  chave_id?: string | null;
 };
 
 export async function montarVersoesPublicas(origem: string, so?: Plataforma): Promise<PlataformaPublica[] | null> {
@@ -41,7 +45,7 @@ export async function montarVersoesPublicas(origem: string, so?: Plataforma): Pr
   let qPlat = sb.from("plataformas_app").select("plataforma, nome, forma_principal, ordem").eq("ativo", true).order("ordem");
   let qVers = sb
     .from("versoes_app")
-    .select("plataforma, versao, codigo_build, notas, obrigatoria, publicada_em, tamanho, sha256, arquivo_chave")
+    .select("plataforma, versao, codigo_build, notas, obrigatoria, publicada_em, tamanho, sha256, arquivo_chave, assinatura_atualizacao, chave_id")
     .eq("status", "publicada");
   let qFormas = sb
     .from("formas_instalacao")
@@ -108,6 +112,10 @@ export async function montarVersoesPublicas(origem: string, so?: Plataforma): Pr
       sha256: v?.sha256 ?? null,
       link,
       formas: fs,
+      // Só o Windows ganha os campos; as outras plataformas ficam exatamente como antes.
+      ...(p.plataforma === "windows"
+        ? { assinatura: v?.assinatura_atualizacao ?? null, chave_id: v?.chave_id ?? null }
+        : {}),
     };
   });
 }

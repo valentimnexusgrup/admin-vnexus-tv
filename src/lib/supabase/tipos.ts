@@ -885,7 +885,9 @@ export type Database = {
         Row: {
           arquivo_chave: string | null
           arquivo_removido_em: string | null
+          assinatura_atualizacao: string | null
           assinatura_sha256: string | null
+          chave_id: string | null
           codigo_build: number
           criado_em: string
           criado_por: string | null
@@ -906,7 +908,9 @@ export type Database = {
         Insert: {
           arquivo_chave?: string | null
           arquivo_removido_em?: string | null
+          assinatura_atualizacao?: string | null
           assinatura_sha256?: string | null
+          chave_id?: string | null
           codigo_build: number
           criado_em?: string
           criado_por?: string | null
@@ -926,7 +930,9 @@ export type Database = {
         Update: {
           arquivo_chave?: string | null
           arquivo_removido_em?: string | null
+          assinatura_atualizacao?: string | null
           assinatura_sha256?: string | null
+          chave_id?: string | null
           codigo_build?: number
           criado_em?: string
           criado_por?: string | null

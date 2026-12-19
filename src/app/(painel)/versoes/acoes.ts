@@ -6,6 +6,7 @@ import { exigirAdmin } from "@/lib/auth";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { apagarObjeto, copiarObjeto, fonteR2, lerSha256, tamanhoObjeto, urlEnvio } from "@/lib/r2";
 import { AVISO_LIMPEZA, limparDepoisDePublicar } from "@/lib/retencao";
+import { assinarSha256Windows, chaveWindowsConfigurada, ERRO_SEM_CHAVE } from "@/lib/assinatura-windows";
 import { ErroLeitura, fmtDigital, lerArquivo, temLeitor, type InfoArquivo } from "@/lib/leitor-arquivo";
 import {
   EXTENSAO,
@@ -108,6 +109,8 @@ export async function pedirUrlEnvio(dados: {
   if (!ehPlataforma(dados.plataforma)) return { ok: false, erro: "Plataforma inválida." };
   const plataforma = dados.plataforma;
   const ext = EXTENSAO[plataforma];
+  // Windows: sem a chave da assinatura da atualização, nem sobe o arquivo (prompt 14).
+  if (plataforma === "windows" && !chaveWindowsConfigurada()) return { ok: false, erro: ERRO_SEM_CHAVE };
   if (!dados.nomeArquivo.toLowerCase().endsWith("." + ext))
     return { ok: false, erro: `Para esta plataforma o arquivo precisa ser .${ext}.` };
   if (!(dados.tamanho > 0)) return { ok: false, erro: "O arquivo está vazio." };
@@ -175,6 +178,7 @@ export async function criarVersao(dados: {
   let build = Number(dados.build);
   let lido: InfoArquivo | null = null;
   let arquivo: { tamanho: number; sha256: string } | null = null;
+  let assinaturaWindows: { assinatura: string; chave_id: string } | null = null;
 
   if (temporaria) {
     try {
@@ -196,6 +200,15 @@ export async function criarVersao(dados: {
         return { ok: false, erro: `O arquivo não é um .${ext} válido.` };
       }
       arquivo = { tamanho, sha256: sha.sha256 };
+      // Windows: assinatura própria (Ed25519) dos 32 bytes brutos do sha256 calculado aqui (prompt 14).
+      if (plataforma === "windows") {
+        try {
+          assinaturaWindows = assinarSha256Windows(sha.sha256);
+        } catch (e) {
+          await descartar();
+          return { ok: false, erro: (e as Error).message };
+        }
+      }
     } catch (e) {
       return { ok: false, erro: (e as Error).message };
     }
@@ -238,6 +251,9 @@ export async function criarVersao(dados: {
           criado_por: eu.id,
           ...(arquivo ? { arquivo_chave: chaves.get(p), tamanho: arquivo.tamanho, sha256: arquivo.sha256 } : {}),
           ...(lido ? { pacote: lido.pacote, assinatura_sha256: lido.assinatura, min_sdk: lido.minSdk } : {}),
+          ...(assinaturaWindows
+            ? { assinatura_atualizacao: assinaturaWindows.assinatura, chave_id: assinaturaWindows.chave_id }
+            : {}),
         })
         .select("id")
         .single();
