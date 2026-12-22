@@ -234,6 +234,7 @@ export type Database = {
           atualizado_em: string
           build_app: number | null
           categoria: string
+          causa_provavel: string | null
           codec_audio: string | null
           codec_video: string | null
           codigo: string
@@ -248,9 +249,11 @@ export type Database = {
           perfil_id: string
           plataforma: string | null
           repeticoes: number
+          tempo_parado_ms: number | null
           tentativas: number | null
           tipo_conteudo: string | null
           titulo: string | null
+          travamentos: number | null
           versao_android: string | null
           versao_app: string | null
         }
@@ -260,6 +263,7 @@ export type Database = {
           atualizado_em?: string
           build_app?: number | null
           categoria: string
+          causa_provavel?: string | null
           codec_audio?: string | null
           codec_video?: string | null
           codigo: string
@@ -274,9 +278,11 @@ export type Database = {
           perfil_id: string
           plataforma?: string | null
           repeticoes?: number
+          tempo_parado_ms?: number | null
           tentativas?: number | null
           tipo_conteudo?: string | null
           titulo?: string | null
+          travamentos?: number | null
           versao_android?: string | null
           versao_app?: string | null
         }
@@ -285,6 +291,7 @@ export type Database = {
           atualizado_em?: string
           build_app?: number | null
           categoria?: string
+          causa_provavel?: string | null
           codec_audio?: string | null
           codec_video?: string | null
           codigo?: string
@@ -299,9 +306,11 @@ export type Database = {
           perfil_id?: string
           plataforma?: string | null
           repeticoes?: number
+          tempo_parado_ms?: number | null
           tentativas?: number | null
           tipo_conteudo?: string | null
           titulo?: string | null
+          travamentos?: number | null
           versao_android?: string | null
           versao_app?: string | null
         }
@@ -475,6 +484,89 @@ export type Database = {
           },
         ]
       }
+      medicoes_conexao: {
+        Row: {
+          aparelho_id: string | null
+          download_mbps: number
+          falhas_requisicao: number
+          id: string
+          jitter_ms: number
+          latencia_carga_ms: number | null
+          latencia_ms: number
+          medido_em: string
+          origem: string
+          perfil_id: string
+          plataforma: string | null
+          recebido_em: string
+          requisicoes: number | null
+          resultado: string
+          tipo_rede: string | null
+          upload_mbps: number
+          versao_app: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          aparelho_id?: string | null
+          download_mbps: number
+          falhas_requisicao: number
+          id?: string
+          jitter_ms: number
+          latencia_carga_ms?: number | null
+          latencia_ms: number
+          medido_em: string
+          origem?: string
+          perfil_id: string
+          plataforma?: string | null
+          recebido_em?: string
+          requisicoes?: number | null
+          resultado: string
+          tipo_rede?: string | null
+          upload_mbps: number
+          versao_app?: string | null
+        }
+        Update: {
+          aparelho_id?: string | null
+          download_mbps?: number
+          falhas_requisicao?: number
+          id?: string
+          jitter_ms?: number
+          latencia_carga_ms?: number | null
+          latencia_ms?: number
+          medido_em?: string
+          origem?: string
+          perfil_id?: string
+          plataforma?: string | null
+          recebido_em?: string
+          requisicoes?: number | null
+          resultado?: string
+          tipo_rede?: string | null
+          upload_mbps?: number
+          versao_app?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "medicoes_conexao_aparelho_id_fkey"
+            columns: ["aparelho_id"]
+            isOneToOne: false
+            referencedRelation: "aparelhos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "medicoes_conexao_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "painel_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "medicoes_conexao_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mensalidades: {
         Row: {
           atualizado_em: string
@@ -595,6 +687,40 @@ export type Database = {
           {
             foreignKeyName: "pagamentos_usuario_id_fkey"
             columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pedidos_teste_conexao: {
+        Row: {
+          criado_em: string
+          id: string
+          perfil_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          id: string
+          perfil_id: string
+        }
+        Update: {
+          criado_em?: string
+          id?: string
+          perfil_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pedidos_teste_conexao_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "painel_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedidos_teste_conexao_perfil_id_fkey"
+            columns: ["perfil_id"]
             isOneToOne: false
             referencedRelation: "perfis"
             referencedColumns: ["id"]
@@ -1075,6 +1201,7 @@ export type Database = {
         Args: { p_motivo?: string; p_usuario_id: string }
         Returns: Json
       }
+      admin_conexao_usuario: { Args: { p_usuario_id: string }; Returns: Json }
       admin_definir_lista: {
         Args: {
           p_epg_url?: string
@@ -1106,6 +1233,7 @@ export type Database = {
           aparelho_nome: string
           build_app: number
           categoria: string
+          causa_provavel: string
           codec_audio: string
           codec_video: string
           codigo: string
@@ -1117,9 +1245,11 @@ export type Database = {
           ocorrido_em: string
           plataforma: string
           repeticoes: number
+          tempo_parado_ms: number
           tentativas: number
           tipo_conteudo: string
           titulo: string
+          travamentos: number
           versao_android: string
           versao_app: string
         }[]
@@ -1190,6 +1320,25 @@ export type Database = {
           p_nome: string
           p_plataforma: string
           p_versao_app: string
+        }
+        Returns: Json
+      }
+      registrar_conexao: {
+        Args: {
+          p_device_id: string
+          p_download_mbps: number
+          p_falhas_requisicao: number
+          p_jitter_ms: number
+          p_latencia_carga_ms?: number
+          p_latencia_ms: number
+          p_medido_em: string
+          p_origem?: string
+          p_plataforma?: string
+          p_requisicoes?: number
+          p_resultado: string
+          p_tipo_rede?: string
+          p_upload_mbps: number
+          p_versao_app?: string
         }
         Returns: Json
       }

@@ -121,3 +121,13 @@ export async function apagarObjeto(chave: string) {
   const r = await cliente.fetch(urlObjeto(base, chave), { method: "DELETE" });
   if (!r.ok && r.status !== 404) throw new Error(`R2 respondeu ${r.status} ao apagar o arquivo.`);
 }
+
+/** URL assinada de leitura simples (GET), sem nome de arquivo (teste de conexão). */
+export async function urlLeitura(chave: string, segundos = 600) {
+  const { cliente, base } = exigir();
+  const url = new URL(urlObjeto(base, chave));
+  url.searchParams.set("X-Amz-Expires", String(segundos));
+  url.searchParams.set("response-cache-control", "no-store");
+  const assinado = await cliente.sign(url.toString(), { method: "GET", aws: { signQuery: true } });
+  return assinado.url;
+}

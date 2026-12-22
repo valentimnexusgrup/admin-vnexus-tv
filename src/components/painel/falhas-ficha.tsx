@@ -10,6 +10,7 @@ import {
   NOME_CATEGORIA,
   NOME_CONTEUDO,
   nomeCodigo,
+  textoCausa,
   textoFalhasCliente,
   versaoTexto,
   type Falha,
@@ -85,6 +86,8 @@ export function FalhasFicha({ usuarioId, usuario, nome }: { usuarioId: string; u
                       {quando(f.ocorrido_em)}
                       {f.repeticoes > 1 ? ` · ×${f.repeticoes}` : ""} · {nomeCodigo(f.codigo)} · {f.aparelho_nome ?? f.modelo_aparelho ?? "aparelho não informado"} · app{" "}
                       {versaoTexto(f.versao_app, f.build_app)}
+                      <br />
+                      {textoCausa(f)}
                     </small>
                   </span>
                 </div>

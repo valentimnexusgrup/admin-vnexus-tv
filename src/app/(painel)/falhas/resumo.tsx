@@ -12,6 +12,7 @@ import {
   NOME_CATEGORIA,
   NOME_CONTEUDO,
   nomeCodigo,
+  textoCausa,
   textoResumo,
   versaoTexto,
   type AbaResumo,
@@ -211,7 +212,11 @@ export function ResumoFalhasTela({ resumo, erro }: { resumo: ResumoFalhas; erro:
                           {quando(x.ocorrido_em, hoje)}
                           {x.repeticoes > 1 && <span className="muted"> ×{x.repeticoes}</span>}
                         </td>
-                        <td>{nomeCodigo(x.codigo)}</td>
+                        <td>
+                          {nomeCodigo(x.codigo)}
+                          <br />
+                          <span className="muted">{textoCausa(x)}</span>
+                        </td>
                         <td>{x.aparelho ?? "—"}</td>
                         <td>{versaoTexto(x.versao_app, x.build_app)}</td>
                       </LinhaUsuario>

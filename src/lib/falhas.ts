@@ -3,6 +3,7 @@
  * Nomes, cores (classes que o painel já tem) e textos para copiar.
  */
 import { fmtD, quando } from "@/lib/formato";
+import { nomeCausa, tempoParado } from "@/lib/conexao";
 
 export const CATEGORIAS = ["internet", "servidor", "app", "indeterminado"] as const;
 export type Categoria = (typeof CATEGORIAS)[number];
@@ -65,7 +66,21 @@ export type Falha = {
   modelo_aparelho: string | null;
   versao_android: string | null;
   aparelho_nome: string | null;
+  causa_provavel: string | null;
+  travamentos: number | null;
+  tempo_parado_ms: number | null;
 };
+
+/** "Indício: conexão · 3 travamentos · 45 s parado" */
+export function textoCausa(f: { causa_provavel: string | null; travamentos?: number | null; tempo_parado_ms?: number | null }) {
+  return [
+    nomeCausa(f.causa_provavel),
+    f.travamentos != null && `${f.travamentos} ${f.travamentos === 1 ? "travamento" : "travamentos"}`,
+    f.tempo_parado_ms != null && `${tempoParado(f.tempo_parado_ms)} parado`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
 
 export type ItemResumo = { total: number; clientes: number };
 export type ResumoFalhas = {
@@ -88,6 +103,9 @@ export type ResumoFalhas = {
     versao_app: string | null;
     build_app: number | null;
     aparelho: string | null;
+    causa_provavel: string | null;
+    travamentos: number | null;
+    tempo_parado_ms: number | null;
   }[];
 };
 
@@ -103,7 +121,7 @@ export function textoFalhasCliente(usuario: string, nome: string, falhas: Falha[
   ];
   for (const f of falhas) {
     linhas.push(
-      `- ${quando(f.ocorrido_em)}${f.repeticoes > 1 ? ` ×${f.repeticoes}` : ""} · ${NOME_CATEGORIA[f.categoria] ?? f.categoria} · ${nomeCodigo(f.codigo)}`,
+      `- ${quando(f.ocorrido_em)}${f.repeticoes > 1 ? ` ×${f.repeticoes}` : ""} · ${NOME_CATEGORIA[f.categoria] ?? f.categoria} · ${nomeCodigo(f.codigo)} · ${textoCausa(f)}`,
       `  ${f.titulo ?? "(sem título)"}${f.tipo_conteudo ? ` (${NOME_CONTEUDO[f.tipo_conteudo]})` : ""}` +
         ` · aparelho: ${f.aparelho_nome ?? f.modelo_aparelho ?? "—"}` +
         ` · app ${versaoTexto(f.versao_app, f.build_app)}` +
@@ -150,7 +168,7 @@ export function textoResumo(r: ResumoFalhas, aba: AbaResumo, hoje: string) {
             ? r.aparelhos.map((x) => `- ${x.modelo ?? "Modelo não informado"}: ${n(x)}`)
             : r.ultimas.map(
                 (x) =>
-                  `- ${quando(x.ocorrido_em, hoje)}${x.repeticoes > 1 ? ` ×${x.repeticoes}` : ""} · @${x.usuario} · ${NOME_CATEGORIA[x.categoria] ?? x.categoria} · ${nomeCodigo(x.codigo)} · ${x.titulo ?? "(sem título)"} · app ${versaoTexto(x.versao_app, x.build_app)}`,
+                  `- ${quando(x.ocorrido_em, hoje)}${x.repeticoes > 1 ? ` ×${x.repeticoes}` : ""} · @${x.usuario} · ${NOME_CATEGORIA[x.categoria] ?? x.categoria} · ${nomeCodigo(x.codigo)} · ${textoCausa(x)} · ${x.titulo ?? "(sem título)"} · app ${versaoTexto(x.versao_app, x.build_app)}`,
               );
   return [...cab, ...(corpo.length ? corpo : ["(nenhuma falha)"])].join("\n");
 }

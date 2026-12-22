@@ -8,6 +8,7 @@ import { Avatar, Pilula } from "@/components/painel/comuns";
 import { BotaoPagamento, BotaoWhatsApp } from "@/components/painel/botoes";
 import { useToast } from "@/components/painel/toast";
 import { FalhasFicha } from "@/components/painel/falhas-ficha";
+import { ConexaoFicha } from "@/components/painel/conexao-ficha";
 import { brl, difDias, fmtD, hojeISO, quando, uStatus } from "@/lib/formato";
 import {
   alternarBloqueio,
@@ -223,6 +224,7 @@ export function FichaUsuario({ diasAviso }: { diasAviso: number }) {
       </div>
 
       <FalhasFicha key={`falhas-${u.id}`} usuarioId={u.id} usuario={u.usuario} nome={u.nome} />
+      <ConexaoFicha key={`conexao-${u.id}`} usuarioId={u.id} nome={u.nome || `@${u.usuario}`} />
       {desconectar && (
         <div className="amodal" onClick={(e) => e.target === e.currentTarget && !pendente && setDesconectar(null)}>
           <div className="acard" style={{ width: 440 }}>
