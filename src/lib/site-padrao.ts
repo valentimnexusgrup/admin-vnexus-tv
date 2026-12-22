@@ -19,7 +19,7 @@ export type Secoes = {
     botao_secundario: string;
     selos: string[];
   };
-  downloads: { titulo: string; texto: string; aviso: string };
+  downloads: { titulo: string; texto: string; aviso: string; aviso_conexao: string };
   como_funciona: { titulo: string; passos: { icone: string; titulo: string; texto: string }[] };
   recursos: { titulo: string; texto: string }[];
   planos: { titulo: string; texto: string; beneficios: string[]; botao: string };
@@ -28,7 +28,18 @@ export type Secoes = {
   rodape: { aviso_legal: string };
 };
 
-export type TextosSite = { secoes: Secoes; seo: { titulo: string; descricao: string } };
+/** Dados da empresa (prompt 16): vão num bloco final dos Termos e da Privacidade publicados. CNPJ e telefone só com dígitos. */
+export type Empresa = {
+  razao_social: string;
+  nome_fantasia: string;
+  cnpj: string;
+  email: string;
+  telefone: string;
+  encarregado: string;
+  endereco: string;
+};
+
+export type TextosSite = { secoes: Secoes; seo: { titulo: string; descricao: string }; empresa: Empresa };
 
 export type Passo = { titulo: string; texto: string };
 export type Capitulo = { passo: number; inicio: number };
@@ -66,6 +77,8 @@ export const TEXTOS_PADRAO: TextosSite = {
       titulo: "Escolha o seu aparelho",
       texto: "Cada aparelho tem seu jeito de instalar. Selecione o seu e siga o passo a passo.",
       aviso: "Baixe somente por este site ou pelas lojas oficiais.",
+      // Prompt 16 (PAI-11): nasce vazio; a rota pública manda null e o site não mostra.
+      aviso_conexao: "",
     },
     como_funciona: {
       titulo: "Três passos e pronto",
@@ -98,7 +111,13 @@ export const TEXTOS_PADRAO: TextosSite = {
     },
   },
   seo: { titulo: "VNEXUS TV — Sua lista IPTV em todas as telas", descricao: TEXTO_TOPO },
+  // Prompt 16 (PAI-13): o Eliel preenche no painel; nada é inventado.
+  empresa: { razao_social: "", nome_fantasia: "", cnpj: "", email: "", telefone: "", encarregado: "", endereco: "" },
 };
+
+/** Sugestão do PAI-11 para o aviso de conexão (só aparece na tela; não é gravada). */
+export const SUGESTAO_AVISO_CONEXAO =
+  "A reprodução depende da **sua internet**. Se a conexão oscilar, a imagem pode travar ou demorar para carregar. Se puder, use cabo ou fique perto do roteador.";
 
 export const FAQ_PADRAO: Pergunta[] = [
   {
@@ -285,11 +304,13 @@ Esta política pode ser atualizada. A data da última atualização fica no topo
 /* Regras dos campos (usadas na tela e no servidor)                    */
 /* ------------------------------------------------------------------ */
 
-export const LIMITES = { curto: 120, medio: 300, longo: 1000, documento: 30000 } as const;
+export const LIMITES = { curto: 120, medio: 300, longo: 1000, documento: 30000, aviso_conexao: 280, endereco: 300 } as const;
 
 /** Limite de um campo da aba Página pelo nome da chave. */
 export function limiteDoCampo(chave: string): number {
   if (chave === "aviso_legal") return LIMITES.longo;
+  if (chave === "aviso_conexao") return LIMITES.aviso_conexao;
+  if (chave === "endereco") return LIMITES.endereco;
   if (["texto", "aviso", "descricao"].includes(chave)) return LIMITES.medio;
   return LIMITES.curto;
 }
@@ -334,7 +355,84 @@ export const ROTULOS: Record<string, string> = {
   botao: "Botão",
   aviso_legal: "Aviso legal",
   descricao: "Descrição",
+  aviso_conexao: "Aviso sobre a conexão",
+  razao_social: "Razão social",
+  nome_fantasia: "Nome fantasia",
+  cnpj: "CNPJ",
+  email: "E-mail",
+  telefone: "Telefone",
+  encarregado: "Encarregado (LGPD)",
+  endereco: "Endereço",
 };
+
+/* ------------------------------------------------------------------ */
+/* Dados da empresa                                                    */
+/* ------------------------------------------------------------------ */
+
+const so = (v: string) => v.replace(/\D/g, "");
+
+/** CNPJ com 14 dígitos e dígitos verificadores certos. */
+export function cnpjValido(valor: string): boolean {
+  const d = so(valor);
+  if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) return false;
+  const dv = (n: number) => {
+    const pesos = n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const soma = pesos.reduce((s, p, i) => s + p * Number(d[i]), 0);
+    const r = soma % 11;
+    return r < 2 ? 0 : 11 - r;
+  };
+  return dv(12) === Number(d[12]) && dv(13) === Number(d[13]);
+}
+
+/** 00.000.000/0000-00 */
+export function fmtCnpj(valor: string): string {
+  const d = so(valor);
+  return d.length === 14 ? `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}` : valor;
+}
+
+/** (91) 98616-1990 · (91) 3222-1234 (tira o 55 da frente). */
+export function fmtTelefone(valor: string): string {
+  let d = so(valor);
+  if (d.length >= 12 && d.startsWith("55")) d = d.slice(2);
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return d;
+}
+
+export const emailValido = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+
+/** Confere os dados da empresa (todos opcionais). Devolve o primeiro erro. */
+export function erroDaEmpresa(e: Empresa): string | null {
+  for (const [k, v] of Object.entries(e)) {
+    const erro = erroDeTexto(ROTULOS[k] ?? k, v, limiteDoCampo(k));
+    if (erro) return erro;
+  }
+  if (e.cnpj && !cnpjValido(e.cnpj)) return "CNPJ: confira os 14 números (os dígitos finais não batem).";
+  if (e.email && !emailValido(e.email)) return "E-mail: formato inválido (ex.: contato@empresa.com.br).";
+  if (e.telefone && !/^\d{10,11}$/.test(so(e.telefone))) return "Telefone: só números, com DDD (10 ou 11 dígitos).";
+  return null;
+}
+
+/**
+ * Bloco final "Responsável / Contato" dos Termos e da Privacidade publicados (montado na rota).
+ * Só os campos preenchidos; com todos vazios, devolve "" (nada é acrescentado).
+ */
+export function blocoEmpresa(e: Empresa, whatsapp: string): string {
+  const t = (v: string) => v.trim();
+  const fim = (v: string) => (/[.!?]$/.test(v) ? v : v + ".");
+  const razao = t(e.razao_social), fantasia = t(e.nome_fantasia), cnpj = so(e.cnpj);
+  const email = e.email.trim(), tel = so(e.telefone), enc = t(e.encarregado), end = t(e.endereco);
+  if (!razao && !fantasia && !cnpj && !email && !tel && !enc && !end) return "";
+  const linhas: string[] = [];
+  const nome = razao ? razao + (fantasia ? ` (${fantasia})` : "") : fantasia;
+  const resp = [nome, cnpj && `CNPJ ${fmtCnpj(cnpj)}`].filter(Boolean).join(", ");
+  if (resp) linhas.push(`**Responsável:** ${fim(resp)}`);
+  const contato = [email, tel && fmtTelefone(tel), so(whatsapp) && `WhatsApp ${fmtTelefone(whatsapp)}`].filter(Boolean).join(" · ");
+  if (contato) linhas.push(`**Contato sobre dados pessoais:** ${fim(contato)}`);
+  if (enc) linhas.push(`**Encarregado:** ${fim(enc)}`);
+  if (end) linhas.push(`**Endereço:** ${fim(end)}`);
+  return linhas.join("\n\n");
+}
 
 /** Só **negrito** é permitido: recusa qualquer < ou >. */
 export function erroDeTexto(rotulo: string, valor: string, limite: number): string | null {

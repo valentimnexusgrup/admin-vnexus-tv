@@ -52,6 +52,9 @@ export type ConteudoSite = {
   privacidade: string;
   termos_atualizado_em: string | null;
   privacidade_atualizado_em: string | null;
+  /** Rascunhos (prompt 16): só o painel lê; a rota pública nunca usa. */
+  termos_rascunho: string | null;
+  privacidade_rascunho: string | null;
   whatsapp_mensagem: string;
   downloader_codigo: string | null;
   atualizado_em: string | null;
@@ -75,6 +78,8 @@ export async function lerSite(sb: Sb) {
     privacidade: c.data?.privacidade ?? "",
     termos_atualizado_em: c.data?.termos_atualizado_em ?? null,
     privacidade_atualizado_em: c.data?.privacidade_atualizado_em ?? null,
+    termos_rascunho: c.data?.termos_rascunho ?? null,
+    privacidade_rascunho: c.data?.privacidade_rascunho ?? null,
     whatsapp_mensagem: c.data?.whatsapp_mensagem ?? "",
     downloader_codigo: c.data?.downloader_codigo ?? null,
     atualizado_em: c.data?.atualizado_em ?? null,

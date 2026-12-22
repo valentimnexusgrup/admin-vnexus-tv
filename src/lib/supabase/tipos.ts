@@ -932,8 +932,10 @@ export type Database = {
           id: number
           privacidade: string
           privacidade_atualizado_em: string
+          privacidade_rascunho: string | null
           termos: string
           termos_atualizado_em: string
+          termos_rascunho: string | null
           textos: NonNullable<Json>
           whatsapp_mensagem: string
         }
@@ -945,8 +947,10 @@ export type Database = {
           id?: number
           privacidade?: string
           privacidade_atualizado_em?: string
+          privacidade_rascunho?: string | null
           termos?: string
           termos_atualizado_em?: string
+          termos_rascunho?: string | null
           textos: NonNullable<Json>
           whatsapp_mensagem?: string
         }
@@ -957,8 +961,10 @@ export type Database = {
           id?: number
           privacidade?: string
           privacidade_atualizado_em?: string
+          privacidade_rascunho?: string | null
           termos?: string
           termos_atualizado_em?: string
+          termos_rascunho?: string | null
           textos?: NonNullable<Json>
           whatsapp_mensagem?: string
         }
@@ -1261,6 +1267,10 @@ export type Database = {
       admin_preparar_exclusao: {
         Args: { p_apagar_pagamentos?: boolean; p_usuario_id: string }
         Returns: Json
+      }
+      admin_publicar_rascunho: {
+        Args: { p_documento: string }
+        Returns: string
       }
       admin_publicar_versao: { Args: { p_versao_id: string }; Returns: Json }
       admin_reativar_aparelho: {

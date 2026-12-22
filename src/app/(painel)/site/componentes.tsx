@@ -13,23 +13,40 @@ import {
   PRIVACIDADE_PADRAO,
   ROTULOS,
   SITE_URL_PUBLICO,
+  SUGESTAO_AVISO_CONEXAO,
   TERMOS_PADRAO,
   TEXTOS_PADRAO,
   WHATSAPP_MENSAGEM_PADRAO,
+  cnpjValido,
+  emailValido,
+  fmtCnpj,
+  fmtTelefone,
   limiteDoCampo,
   linkDoYoutube,
   mmss,
   type Aparelho,
+  type Empresa,
   type TextosSite,
 } from "@/lib/site-padrao";
 import type { ConteudoSite, PerguntaSalva } from "@/lib/site-dados";
 import type { Resultado } from "../acoes";
-import { salvarAparelhos, salvarContato, salvarDocumentos, salvarFaq, salvarPagina, type PerguntaEditada } from "./acoes";
+import {
+  descartarRascunho,
+  publicarRascunho,
+  salvarAparelhos,
+  salvarContato,
+  salvarEmpresa,
+  salvarFaq,
+  salvarPagina,
+  salvarRascunho,
+  type Documento,
+  type PerguntaEditada,
+} from "./acoes";
 
 /** Número do protótipo (WA). */
 const WHATSAPP_PROTOTIPO = "5591986161990";
 
-const ABAS = ["Página", "Perguntas frequentes", "Aparelhos", "Contato e Downloader", "Termos e Privacidade"] as const;
+const ABAS = ["Página", "Perguntas frequentes", "Aparelhos", "Contato e Downloader", "Termos e Privacidade", "Dados da empresa"] as const;
 type Aba = (typeof ABAS)[number];
 
 type Props = {
@@ -58,29 +75,31 @@ function Campo({
 }: {
   rotulo: string;
   valor: string;
-  padrao: string;
+  padrao: string | null;
   limite: number;
   mudar: (v: string) => void;
   linhas?: number;
   ajuda?: ReactNode;
-  modo?: "numeric" | "tel";
+  modo?: "numeric" | "tel" | "email";
 }) {
-  const longo = limite >= LIMITES.medio || valor.length > limite * 0.8;
+  const longo = limite >= LIMITES.aviso_conexao || valor.length > limite * 0.8;
   return (
     <div>
       <div style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
         <label className="al" style={{ flex: 1 }}>
           {rotulo}
         </label>
-        <button
-          type="button"
-          className="abtn sm ghost"
-          style={{ marginBottom: 4 }}
-          disabled={valor === padrao}
-          onClick={() => mudar(padrao)}
-        >
-          Restaurar texto do protótipo
-        </button>
+        {padrao !== null && (
+          <button
+            type="button"
+            className="abtn sm ghost"
+            style={{ marginBottom: 4 }}
+            disabled={valor === padrao}
+            onClick={() => mudar(padrao)}
+          >
+            Restaurar texto do protótipo
+          </button>
+        )}
       </div>
       {linhas ? (
         <textarea
@@ -151,7 +170,12 @@ export function TelaSite({ conteudo, faq, aparelhos, whatsapp }: Props) {
     mensagem: conteudo.whatsapp_mensagem,
     codigo: conteudo.downloader_codigo ?? "",
   });
-  const [docs, setDocs] = useState({ termos: conteudo.termos, privacidade: conteudo.privacidade });
+  // Rascunho em edição: o salvo, ou uma cópia do publicado quando não há rascunho.
+  const [docs, setDocs] = useState({
+    termos: conteudo.termos_rascunho ?? conteudo.termos,
+    privacidade: conteudo.privacidade_rascunho ?? conteudo.privacidade,
+  });
+  const [empresa, setEmpresa] = useState<Empresa>(conteudo.textos.empresa);
 
   return (
     <>
@@ -180,10 +204,10 @@ export function TelaSite({ conteudo, faq, aparelhos, whatsapp }: Props) {
         <AbaDocumentos
           docs={docs}
           setDocs={setDocs}
-          termosEm={conteudo.termos_atualizado_em}
-          privacidadeEm={conteudo.privacidade_atualizado_em}
+          conteudo={conteudo}
         />
       )}
+      {aba === "Dados da empresa" && <AbaEmpresa empresa={empresa} setEmpresa={setEmpresa} whatsapp={whatsapp} />}
     </>
   );
 }
@@ -230,6 +254,7 @@ const SECOES: { titulo: string; campos: [string, Caminho][]; ajuda?: string }[] 
       ["Título", ["secoes", "downloads", "titulo"]],
       ["Texto", ["secoes", "downloads", "texto"]],
       ["Aviso de segurança", ["secoes", "downloads", "aviso"]],
+      ["Aviso sobre a conexão", ["secoes", "downloads", "aviso_conexao"]],
     ],
   },
   {
@@ -305,15 +330,34 @@ function AbaPagina({ textos, setTextos }: { textos: TextosSite; setTextos: (f: (
             {s.campos.map(([rotulo, c]) => {
               const chave = String(c.findLast((k) => typeof k === "string"));
               const limite = limiteDoCampo(chave);
+              const conexao = chave === "aviso_conexao";
               return (
                 <Campo
                   key={c.join(".")}
                   rotulo={rotulo || ROTULOS[chave]}
                   valor={pega(textos, c)}
-                  padrao={pega(TEXTOS_PADRAO, c)}
+                  padrao={conexao ? null : pega(TEXTOS_PADRAO, c)}
                   limite={limite}
-                  linhas={limite >= LIMITES.medio ? 3 : undefined}
+                  linhas={limite >= LIMITES.medio || conexao ? 3 : undefined}
                   mudar={(v) => setTextos((t) => poe(t, c, v))}
+                  ajuda={
+                    conexao ? (
+                      <>
+                        Aparece no site perto dos botões de download. Deixe vazio para não mostrar.
+                        <br />
+                        Sugestão: {SUGESTAO_AVISO_CONEXAO}{" "}
+                        <button
+                          type="button"
+                          className="abtn sm ghost"
+                          style={{ marginTop: 6 }}
+                          disabled={pega(textos, c) === SUGESTAO_AVISO_CONEXAO}
+                          onClick={() => setTextos((t) => poe(t, c, SUGESTAO_AVISO_CONEXAO))}
+                        >
+                          Usar a sugestão
+                        </button>
+                      </>
+                    ) : undefined
+                  }
                 />
               );
             })}
@@ -730,57 +774,228 @@ function AbaContato({ contato, setContato }: { contato: Contato; setContato: (f:
 
 type Docs = { termos: string; privacidade: string };
 
+/** Confirmação antes de publicar (mesma janela .amodal das outras telas). */
+function ModalPublicar({ nome, fechar, confirmar, pendente }: { nome: string; fechar: () => void; confirmar: () => void; pendente: boolean }) {
+  const alvo = typeof document !== "undefined" ? document.querySelector(".adm") : null;
+  if (!alvo) return null;
+  return createPortal(
+    <div className="amodal" onClick={(e) => e.target === e.currentTarget && !pendente && fechar()}>
+      <div className="acard" style={{ width: 440 }}>
+        <div className="ach">
+          <b>Publicar rascunho · {nome}</b>
+          <button className="aicon" onClick={fechar} disabled={pendente} aria-label="Fechar">
+            <Icone nome="close" s />
+          </button>
+        </div>
+        <p className="adesc" style={{ margin: "0 0 14px" }}>
+          O texto do rascunho vai substituir o publicado no site. Continuar?
+        </p>
+        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+          <button className="abtn ghost" onClick={fechar} disabled={pendente}>
+            Cancelar
+          </button>
+          <button className="abtn pri" onClick={confirmar} disabled={pendente}>
+            {pendente ? "Publicando…" : "Publicar"}
+          </button>
+        </div>
+      </div>
+    </div>,
+    alvo,
+  );
+}
+
+function CartaoDocumento({
+  doc,
+  nome,
+  publicado,
+  publicadoEm,
+  salvo,
+  valor,
+  padrao,
+  mudar,
+}: {
+  doc: Documento;
+  nome: string;
+  publicado: string;
+  publicadoEm: string | null;
+  salvo: string | null;
+  valor: string;
+  padrao: string;
+  mudar: (v: string) => void;
+}) {
+  const { pendente, salvar } = useSalvar();
+  const [confirmando, setConfirmando] = useState(false);
+  const alterado = valor.replace(/\r\n/g, "\n").trim() !== (salvo ?? publicado).trim();
+  const estado = salvo
+    ? alterado
+      ? "Rascunho com mudanças não salvas."
+      : "Rascunho salvo · ainda não está no site."
+    : alterado
+      ? "Mudanças não salvas (ainda sem rascunho)."
+      : "Sem rascunho: o texto abaixo é uma cópia do publicado.";
+  const ajuda = "Títulos começam com ## . Deixe uma linha em branco entre os parágrafos. Negrito com **texto**.";
+  return (
+    <div className="acard">
+      <div className="ach">
+        <b>{nome}</b>
+        <span>Publicado em {publicadoEm ? fmtD(publicadoEm) : "—"}</span>
+      </div>
+      <label className="al">Publicado (o que o site mostra)</label>
+      <textarea className="ainput" rows={8} readOnly value={publicado} style={{ resize: "vertical", opacity: 0.75 }} />
+      <div style={{ height: 12 }} />
+      <Campo rotulo="Rascunho" valor={valor} padrao={padrao} limite={LIMITES.documento} linhas={18} mudar={mudar} ajuda={ajuda} />
+      <p className="adesc" style={{ margin: "8px 0 0" }}>
+        {estado}
+      </p>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
+        <button className="abtn pri" disabled={pendente || !alterado} onClick={() => salvar(() => salvarRascunho(doc, valor))}>
+          {pendente ? "Salvando…" : "Salvar rascunho"}
+        </button>
+        <button className="abtn ghost" disabled={pendente || !salvo || alterado} onClick={() => setConfirmando(true)}>
+          Publicar rascunho
+        </button>
+        <button
+          className="abtn ghost danger"
+          disabled={pendente || (!salvo && !alterado)}
+          onClick={() => {
+            if (salvo) salvar(() => descartarRascunho(doc));
+            mudar(publicado);
+          }}
+        >
+          Descartar rascunho
+        </button>
+      </div>
+      {confirmando && (
+        <ModalPublicar
+          nome={nome}
+          pendente={pendente}
+          fechar={() => setConfirmando(false)}
+          confirmar={() =>
+            salvar(async () => {
+              const r = await publicarRascunho(doc);
+              setConfirmando(false);
+              return r;
+            })
+          }
+        />
+      )}
+    </div>
+  );
+}
+
 function AbaDocumentos({
   docs,
   setDocs,
-  termosEm,
-  privacidadeEm,
+  conteudo,
 }: {
   docs: Docs;
   setDocs: (f: (d: Docs) => Docs) => void;
-  termosEm: string | null;
-  privacidadeEm: string | null;
+  conteudo: ConteudoSite;
 }) {
-  const { pendente, salvar } = useSalvar();
-  const ajuda = "Títulos começam com ## . Deixe uma linha em branco entre os parágrafos. Negrito com **texto**.";
   return (
     <>
       <div className="agrid g2">
+        <CartaoDocumento
+          doc="termos"
+          nome="Termos de uso"
+          publicado={conteudo.termos}
+          publicadoEm={conteudo.termos_atualizado_em}
+          salvo={conteudo.termos_rascunho}
+          valor={docs.termos}
+          padrao={TERMOS_PADRAO}
+          mudar={(v) => setDocs((d) => ({ ...d, termos: v }))}
+        />
+        <CartaoDocumento
+          doc="privacidade"
+          nome="Política de privacidade"
+          publicado={conteudo.privacidade}
+          publicadoEm={conteudo.privacidade_atualizado_em}
+          salvo={conteudo.privacidade_rascunho}
+          valor={docs.privacidade}
+          padrao={PRIVACIDADE_PADRAO}
+          mudar={(v) => setDocs((d) => ({ ...d, privacidade: v }))}
+        />
+      </div>
+      <p className="adesc" style={{ marginTop: 10, marginBottom: 0 }}>
+        O site só muda quando você clica em Publicar rascunho; a data &quot;Publicado em&quot; muda nessa hora. Os dados da aba Dados da
+        empresa aparecem no fim dos dois textos publicados.
+      </p>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* 6. Dados da empresa                                                 */
+/* ------------------------------------------------------------------ */
+
+function AbaEmpresa({ empresa, setEmpresa, whatsapp }: { empresa: Empresa; setEmpresa: (f: (e: Empresa) => Empresa) => void; whatsapp: string }) {
+  const { pendente, salvar } = useSalvar();
+  const muda = (k: keyof Empresa) => (v: string) => setEmpresa((e) => ({ ...e, [k]: v }));
+  const cnpj = empresa.cnpj.replace(/\D/g, "");
+  const tel = empresa.telefone.replace(/\D/g, "");
+  const erroCnpj = cnpj && !cnpjValido(cnpj);
+  const erroEmail = empresa.email.trim() && !emailValido(empresa.email.trim());
+  const erroTel = tel && !/^\d{10,11}$/.test(tel);
+  const alerta = (t: string) => (
+    <p className="adesc rd-t" role="alert" style={{ margin: "6px 0 0" }}>
+      {t}
+    </p>
+  );
+  return (
+    <>
+      <p className="adesc" style={{ marginTop: 0 }}>
+        Estes dados aparecem no fim dos Termos e da Política de Privacidade publicados. Todos são opcionais; só os preenchidos aparecem.
+      </p>
+      <div className="agrid g2">
         <div className="acard">
           <div className="ach">
-            <b>Termos de uso</b>
-            <span>Atualizado em {termosEm ? fmtD(termosEm) : "—"}</span>
+            <b>Responsável</b>
           </div>
+          <Campo rotulo="Razão social" valor={empresa.razao_social} padrao={null} limite={LIMITES.curto} mudar={muda("razao_social")} />
+          <Campo rotulo="Nome fantasia" valor={empresa.nome_fantasia} padrao={null} limite={LIMITES.curto} mudar={muda("nome_fantasia")} />
           <Campo
-            rotulo="Texto"
-            valor={docs.termos}
-            padrao={TERMOS_PADRAO}
-            limite={LIMITES.documento}
-            linhas={22}
-            mudar={(v) => setDocs((d) => ({ ...d, termos: v }))}
-            ajuda={ajuda}
+            rotulo="CNPJ"
+            valor={cnpj.length === 14 ? fmtCnpj(cnpj) : cnpj}
+            padrao={null}
+            limite={LIMITES.curto}
+            modo="numeric"
+            mudar={(v) => setEmpresa((e) => ({ ...e, cnpj: v.replace(/\D/g, "").slice(0, 14) }))}
+            ajuda="Só os 14 números; o painel formata."
           />
+          {erroCnpj && alerta("CNPJ inválido: confira os 14 números.")}
+          <Campo rotulo="Endereço" valor={empresa.endereco} padrao={null} limite={LIMITES.endereco} linhas={2} mudar={muda("endereco")} />
         </div>
         <div className="acard">
           <div className="ach">
-            <b>Política de privacidade</b>
-            <span>Atualizado em {privacidadeEm ? fmtD(privacidadeEm) : "—"}</span>
+            <b>Contato sobre dados pessoais</b>
           </div>
+          <Campo rotulo="E-mail" valor={empresa.email} padrao={null} limite={LIMITES.curto} modo="email" mudar={muda("email")} />
+          {erroEmail && alerta("E-mail inválido (ex.: contato@empresa.com.br).")}
           <Campo
-            rotulo="Texto"
-            valor={docs.privacidade}
-            padrao={PRIVACIDADE_PADRAO}
-            limite={LIMITES.documento}
-            linhas={22}
-            mudar={(v) => setDocs((d) => ({ ...d, privacidade: v }))}
-            ajuda={ajuda}
+            rotulo="Telefone (só números, com DDD)"
+            valor={tel}
+            padrao={null}
+            limite={LIMITES.curto}
+            modo="tel"
+            mudar={(v) => setEmpresa((e) => ({ ...e, telefone: v.replace(/\D/g, "").slice(0, 11) }))}
+            ajuda={tel && !erroTel ? fmtTelefone(tel) : undefined}
+          />
+          {erroTel && alerta("Telefone: 10 ou 11 números, com DDD.")}
+          <p className="adesc" style={{ margin: "6px 0 0" }}>
+            O WhatsApp da aba Contato e Downloader{whatsapp ? `, ${fmtTelefone(whatsapp)},` : ""} entra junto no contato.
+          </p>
+          <div style={{ height: 8 }} />
+          <Campo
+            rotulo="Encarregado (LGPD)"
+            valor={empresa.encarregado}
+            padrao={null}
+            limite={LIMITES.curto}
+            mudar={muda("encarregado")}
+            ajuda="Empresa de pequeno porte pode ser dispensada de indicar um encarregado, mas precisa de um canal de contato. Confirme com um advogado."
           />
         </div>
       </div>
-      <p className="adesc" style={{ marginTop: 10, marginBottom: 0 }}>
-        A data de atualização muda sozinha quando o texto muda.
-      </p>
-      <BotaoSalvar pendente={pendente} salvar={() => salvar(() => salvarDocumentos(docs))} />
+      <BotaoSalvar pendente={pendente} salvar={() => salvar(() => salvarEmpresa(empresa))} />
     </>
   );
 }

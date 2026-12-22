@@ -6,12 +6,16 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import {
   CHAVES_APARELHOS,
   LIMITES,
+  TEXTOS_PADRAO,
+  erroDaEmpresa,
   erroDeTexto,
   erroDosTextos,
   idDoYoutube,
   segundos,
+  type Empresa,
   type TextosSite,
 } from "@/lib/site-padrao";
+import { normalizarTextos } from "@/lib/site-dados";
 import type { Json } from "@/lib/supabase/tipos";
 import type { Resultado } from "../acoes";
 
@@ -29,12 +33,37 @@ async function concluir(sb: Awaited<ReturnType<typeof criarClienteServidor>>, ad
 }
 
 /* ---------------------------- Aba Página ---------------------------- */
+/** Lê os textos guardados (para trocar só uma parte sem apagar a outra). */
+async function textosGuardados(sb: Awaited<ReturnType<typeof criarClienteServidor>>) {
+  const { data, error } = await sb.from("site_conteudo").select("textos").eq("id", 1).maybeSingle();
+  if (error || !data) throw new Error(error?.message || "Conteúdo do site não encontrado.");
+  return normalizarTextos(data.textos);
+}
+
 export async function salvarPagina(textos: TextosSite): Promise<Resultado> {
   const eu = await exigirAdmin();
-  const e = erroDosTextos(textos);
+  const novo = { secoes: textos.secoes, seo: textos.seo, empresa: TEXTOS_PADRAO.empresa };
+  const e = erroDosTextos(novo);
   if (e) return { ok: false, erro: e };
   const sb = await criarClienteServidor();
-  return concluir(sb, eu.id, { textos: textos as unknown as Json });
+  // Os dados da empresa têm aba própria: aqui ficam os que já estão guardados.
+  const atual = await textosGuardados(sb);
+  return concluir(sb, eu.id, { textos: { ...novo, empresa: atual.empresa } as unknown as Json });
+}
+
+/* ------------------------- Aba Dados da empresa ------------------------- */
+export async function salvarEmpresa(dados: Empresa): Promise<Resultado> {
+  const eu = await exigirAdmin();
+  const limpo = Object.fromEntries(
+    Object.keys(TEXTOS_PADRAO.empresa).map((k) => [k, String((dados as Record<string, unknown>)[k] ?? "").trim()]),
+  ) as Empresa;
+  limpo.cnpj = limpo.cnpj.replace(/\D/g, "");
+  limpo.telefone = limpo.telefone.replace(/\D/g, "");
+  const e = erroDaEmpresa(limpo);
+  if (e) return { ok: false, erro: e };
+  const sb = await criarClienteServidor();
+  const atual = await textosGuardados(sb);
+  return concluir(sb, eu.id, { textos: { ...atual, empresa: limpo } as unknown as Json });
 }
 
 /* ---------------------- Aba Perguntas frequentes ---------------------- */
@@ -145,21 +174,46 @@ export async function salvarContato(dados: { whatsapp: string; mensagem: string;
 }
 
 /* ---------------------- Aba Termos e Privacidade ---------------------- */
-export async function salvarDocumentos(dados: { termos: string; privacidade: string }): Promise<Resultado> {
-  const eu = await exigirAdmin();
-  const termos = dados.termos.replace(/\r\n/g, "\n").trim();
-  const privacidade = dados.privacidade.replace(/\r\n/g, "\n").trim();
-  const e = erroDeTexto("Termos de uso", termos, LIMITES.documento) || erroDeTexto("Política de privacidade", privacidade, LIMITES.documento);
+// Prompt 16: o Eliel edita um rascunho; o site só muda ao publicar.
+export type Documento = "termos" | "privacidade";
+const NOME_DOC: Record<Documento, string> = { termos: "Termos de uso", privacidade: "Política de privacidade" };
+const docValido = (d: unknown): d is Documento => d === "termos" || d === "privacidade";
+
+/** Salva o rascunho. Não muda o site, a rota pública nem as datas. */
+export async function salvarRascunho(doc: Documento, texto: string): Promise<Resultado> {
+  await exigirAdmin();
+  if (!docValido(doc)) return { ok: false, erro: "Documento inválido." };
+  const limpo = texto.replace(/\r\n/g, "\n").trim();
+  if (!limpo) return { ok: false, erro: `${NOME_DOC[doc]}: o rascunho está vazio.` };
+  const e = erroDeTexto(NOME_DOC[doc], limpo, LIMITES.documento);
   if (e) return { ok: false, erro: e };
   const sb = await criarClienteServidor();
-  const { data: atual, error: e1 } = await sb.from("site_conteudo").select("termos, privacidade").eq("id", 1).maybeSingle();
-  if (e1 || !atual) return { ok: false, erro: e1?.message || "Conteúdo do site não encontrado." };
-  const agora = new Date().toISOString();
-  // A data de atualização muda sozinha, só no documento que mudou.
-  return concluir(sb, eu.id, {
-    termos,
-    privacidade,
-    ...(termos !== atual.termos ? { termos_atualizado_em: agora } : {}),
-    ...(privacidade !== atual.privacidade ? { privacidade_atualizado_em: agora } : {}),
-  });
+  const campo = doc === "termos" ? { termos_rascunho: limpo } : { privacidade_rascunho: limpo };
+  const { error } = await sb.from("site_conteudo").update(campo).eq("id", 1);
+  if (error) return { ok: false, erro: error.message };
+  revalidatePath("/site");
+  return { ok: true, mensagem: "Rascunho salvo · o site não mudou" };
+}
+
+/** Apaga o rascunho (o editor volta ao texto publicado). */
+export async function descartarRascunho(doc: Documento): Promise<Resultado> {
+  await exigirAdmin();
+  if (!docValido(doc)) return { ok: false, erro: "Documento inválido." };
+  const sb = await criarClienteServidor();
+  const campo = doc === "termos" ? { termos_rascunho: null } : { privacidade_rascunho: null };
+  const { error } = await sb.from("site_conteudo").update(campo).eq("id", 1);
+  if (error) return { ok: false, erro: error.message };
+  revalidatePath("/site");
+  return { ok: true, mensagem: "Rascunho descartado" };
+}
+
+/** Publica o rascunho salvo: troca o texto do site e grava a data (função do banco, de uma vez). */
+export async function publicarRascunho(doc: Documento): Promise<Resultado> {
+  await exigirAdmin();
+  if (!docValido(doc)) return { ok: false, erro: "Documento inválido." };
+  const sb = await criarClienteServidor();
+  const { error } = await sb.rpc("admin_publicar_rascunho", { p_documento: doc });
+  if (error) return { ok: false, erro: error.message };
+  revalidatePath("/site");
+  return { ok: true, mensagem: `${NOME_DOC[doc]} publicado · aparece em até 1 minuto` };
 }
