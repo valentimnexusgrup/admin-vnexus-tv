@@ -10,12 +10,14 @@ const LIMITE_HISTORICO = 100;
 const FORMA: Record<string, string> = { pix: "Pix", dinheiro: "Dinheiro", cartao: "Cartão" };
 
 export default async function PaginaMensalidades() {
-  const [todos, planos, cfg] = await Promise.all([carregarUsuarios(), carregarPlanos(), carregarConfig()]);
   const sb = await criarClienteServidor();
   const hoje = hojeISO();
   const inicioMes = new Date(Date.parse(hoje.slice(0, 7) + "-01T00:00:00-03:00")).toISOString();
-
-  const [{ data: pags }, { data: doMes }] = await Promise.all([
+  // Prompt 17: tudo em paralelo.
+  const [todos, planos, cfg, { data: pags }, { data: doMes }] = await Promise.all([
+    carregarUsuarios(),
+    carregarPlanos(),
+    carregarConfig(),
     sb
       .from("pagamentos")
       .select("id, valor, forma, pago_em, periodo_ate, usuario_snapshot, nome_snapshot, perfis!pagamentos_usuario_id_fkey(usuario, nome)")

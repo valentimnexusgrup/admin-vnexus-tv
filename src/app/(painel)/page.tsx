@@ -11,10 +11,8 @@ const JANELA_AO_VIVO_MS = 10 * 60 * 1000;
 const PLATAFORMAS_FIXAS = ["android_tv", "celular", "tv_box", "webos"];
 
 export default async function VisaoGeral() {
-  const [todos, planos, cfg] = await Promise.all([carregarUsuarios(), carregarPlanos(), carregarConfig()]);
   const sb = await criarClienteServidor();
   const hoje = hojeISO();
-  const aviso = cfgInt(cfg, "dias_aviso_vencimento", 3);
 
   // Últimos 6 meses (mês atual incluído), no fuso de Brasília.
   const [ano, mes] = hoje.split("-").map(Number);
@@ -24,7 +22,11 @@ export default async function VisaoGeral() {
   });
   const desde = new Date(Date.parse(meses[0] + "-01T00:00:00-03:00")).toISOString();
 
-  const [{ data: pags }, { data: aps }] = await Promise.all([
+  // Prompt 17: tudo em paralelo (antes os pagamentos esperavam a lista de usuários).
+  const [todos, planos, cfg, { data: pags }, { data: aps }] = await Promise.all([
+    carregarUsuarios(),
+    carregarPlanos(),
+    carregarConfig(),
     sb.from("pagamentos").select("valor, pago_em").gte("pago_em", desde),
     sb
       .from("aparelhos")
@@ -33,6 +35,7 @@ export default async function VisaoGeral() {
       .eq("assistindo_agora", true)
       .gte("ultimo_acesso", haMs(JANELA_AO_VIVO_MS)),
   ]);
+  const aviso = cfgInt(cfg, "dias_aviso_vencimento", 3);
 
   const lib = liberados(todos);
   const pend = todos.filter((u) => u.status === "pendente");

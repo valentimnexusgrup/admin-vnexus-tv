@@ -10,9 +10,12 @@ export default async function PaginaFalhas() {
   await exigirAdmin();
   const sb = await criarClienteServidor();
   // Limpeza de reserva (além do pg_cron): apaga o que passou de 15 dias.
-  const limpeza = await sb.rpc("admin_limpar_falhas_antigas");
+  // Prompt 17: em paralelo (o resumo já filtra os 15 dias, não precisa esperar a limpeza).
+  const [limpeza, { data, error }] = await Promise.all([
+    sb.rpc("admin_limpar_falhas_antigas"),
+    sb.rpc("admin_resumo_falhas", { p_dias: 15 }),
+  ]);
   if (limpeza.error) console.error("[falhas] limpeza:", limpeza.error.message);
-  const { data, error } = await sb.rpc("admin_resumo_falhas", { p_dias: 15 });
   if (error) console.error("[falhas] resumo:", error.message);
   const vazio: ResumoFalhas = { categorias: [], codigos: [], titulos: [], versoes: [], aparelhos: [], ultimas: [] };
   return <ResumoFalhasTela resumo={(data as ResumoFalhas | null) ?? vazio} erro={!!error} />;

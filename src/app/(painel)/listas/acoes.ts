@@ -32,7 +32,9 @@ export async function enviarLista(dados: {
     p_epg_url: dados.epg,
   });
   if (error) return { ok: false, erro: error.message };
-  revalidatePath("/", "layout");
+  // Prompt 17: a lista não muda menu, contadores nem o modal de pagamento.
+  revalidatePath("/listas");
+  revalidatePath("/usuarios");
   return { ok: true, mensagem: `Lista enviada · já aparece no app de @${perfil.usuario}` };
 }
 
@@ -43,6 +45,8 @@ export async function atualizarLista(usuarioId: string): Promise<Resultado> {
   const { data: perfil } = await sb.from("perfis").select("usuario").eq("id", usuarioId).maybeSingle();
   const { error } = await sb.rpc("admin_atualizar_lista", { p_usuario_id: usuarioId });
   if (error) return { ok: false, erro: error.message };
-  revalidatePath("/", "layout");
+  // Prompt 17: a lista não muda menu, contadores nem o modal de pagamento.
+  revalidatePath("/listas");
+  revalidatePath("/usuarios");
   return { ok: true, mensagem: `Lista de @${perfil?.usuario ?? ""} atualizada no app` };
 }

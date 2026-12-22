@@ -5,14 +5,16 @@ import { FormLista, TabelaListas } from "./componentes";
 
 export default async function PaginaListas({ searchParams }: PageProps<"/listas">) {
   const { para: u } = await searchParams;
-  const todos = await carregarUsuarios();
   const sb = await criarClienteServidor();
-  const { data: listas } = await sb
-    .from("listas")
-    .select("usuario_id, tipo, atualizado_em, perfis!listas_usuario_id_fkey(usuario, nome)")
-    .eq("origem", "admin")
-    .eq("ativo", true)
-    .order("atualizado_em", { ascending: false });
+  const [todos, { data: listas }] = await Promise.all([
+    carregarUsuarios(),
+    sb
+      .from("listas")
+      .select("usuario_id, tipo, atualizado_em, perfis!listas_usuario_id_fkey(usuario, nome)")
+      .eq("origem", "admin")
+      .eq("ativo", true)
+      .order("atualizado_em", { ascending: false }),
+  ]);
 
   const lib = liberados(todos);
   const hoje = hojeISO();

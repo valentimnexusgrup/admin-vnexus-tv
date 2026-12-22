@@ -6,13 +6,15 @@ import { FormAviso } from "./form-aviso";
 const PUBLICO: Record<string, string> = { todos: "Todos", vencendo: "Vencendo" };
 
 export default async function PaginaAvisos() {
-  const todos = await carregarUsuarios();
   const sb = await criarClienteServidor();
-  const { data: avisos } = await sb
-    .from("avisos")
-    .select("id, titulo, mensagem, tipo, publico, criado_em, perfis!avisos_usuario_id_fkey(usuario)")
-    .order("criado_em", { ascending: false })
-    .limit(50);
+  const [todos, { data: avisos }] = await Promise.all([
+    carregarUsuarios(),
+    sb
+      .from("avisos")
+      .select("id, titulo, mensagem, tipo, publico, criado_em, perfis!avisos_usuario_id_fkey(usuario)")
+      .order("criado_em", { ascending: false })
+      .limit(50),
+  ]);
 
   return (
     <div className="agrid g2">
