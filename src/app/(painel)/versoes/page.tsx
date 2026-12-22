@@ -8,13 +8,23 @@ import { FormaPrincipal, FormasInstalacao, HistoricoVersoes } from "./componente
 // Ao criar a versão: leitura do arquivo, SHA-256 (lê o arquivo inteiro do R2) e cópias no R2.
 export const maxDuration = 120;
 
+const PLATAFORMAS_APARELHOS: Plataforma[] = ["android", "firetv", "windows"];
+/** Tipo de aparelho (tabela aparelhos) → plataforma do app. */
+const DO_APARELHO: Record<string, Plataforma> = {
+  android_tv: "android",
+  celular: "android",
+  tv_box: "android",
+  fire_tv: "firetv",
+  windows: "windows",
+};
+
 export default async function PaginaVersoes({ searchParams }: PageProps<"/versoes">) {
   await exigirAdmin();
   const q = await searchParams;
   const p = typeof q.p === "string" && ehPlataforma(q.p) ? q.p : "android";
   const sb = await criarClienteServidor();
 
-  const [{ data: plataformas }, { data: versoes }, { data: formas }, ...contagens] = await Promise.all([
+  const [{ data: plataformas }, { data: versoes }, { data: formas }, { data: porVersao }, ...contagens] = await Promise.all([
     sb.from("plataformas_app").select("plataforma, nome, forma_principal, ordem").order("ordem"),
     sb
       .from("versoes_app")
@@ -24,6 +34,7 @@ export default async function PaginaVersoes({ searchParams }: PageProps<"/versoe
       .from("formas_instalacao")
       .select("id, plataforma, tipo, rotulo, url, tutorial, imagem, ativo, ordem")
       .order("ordem"),
+    sb.rpc("admin_aparelhos_por_versao"),
     ...PLATAFORMAS.map((pl) =>
       sb.from("downloads_app").select("id", { count: "exact", head: true }).eq("plataforma", pl),
     ),
@@ -33,6 +44,16 @@ export default async function PaginaVersoes({ searchParams }: PageProps<"/versoe
   const daPlataforma = (versoes ?? []).filter((v) => v.plataforma === p);
   const formasDaPlataforma = (formas ?? []).filter((f) => f.plataforma === p);
   const tiposDisponiveis = [...new Set(formasDaPlataforma.map((f) => f.tipo))];
+  // Prompt 17 (condição c do PAI-10): aparelhos ativos nos últimos 30 dias por versão do app.
+  const aparelhosPorVersao = new Map<Plataforma, { versao: string; n: number }[]>(PLATAFORMAS_APARELHOS.map((pl) => [pl, []]));
+  for (const l of porVersao ?? []) {
+    const pl = DO_APARELHO[l.plataforma] ?? null;
+    const lista = pl ? aparelhosPorVersao.get(pl) : undefined;
+    if (!lista) continue;
+    const ja = lista.find((x) => x.versao === l.versao_app);
+    if (ja) ja.n += Number(l.aparelhos);
+    else lista.push({ versao: l.versao_app, n: Number(l.aparelhos) });
+  }
 
   return (
     <>
@@ -72,6 +93,38 @@ export default async function PaginaVersoes({ searchParams }: PageProps<"/versoe
             </div>
           );
         })}
+      </div>
+
+      <div className="acard" style={{ marginTop: 16 }}>
+        <div className="ach">
+          <b>Aparelhos por versão</b>
+          <span>ativos nos últimos 30 dias</span>
+        </div>
+        <div className="agrid">
+          {PLATAFORMAS_APARELHOS.map((pl) => {
+            const linhas = aparelhosPorVersao.get(pl) ?? [];
+            return (
+              <div key={pl}>
+                <h5 className="adesc" style={{ margin: "0 0 6px" }}>
+                  {NOME_CURTO[pl]}
+                </h5>
+                {linhas.length ? (
+                  linhas.map((x) => (
+                    <div className="kv" key={x.versao}>
+                      <span>{x.versao}</span>
+                      <b>{x.n}</b>
+                    </div>
+                  ))
+                ) : (
+                  <div className="kv">
+                    <span>Nenhum aparelho</span>
+                    <b>0</b>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {atual && (

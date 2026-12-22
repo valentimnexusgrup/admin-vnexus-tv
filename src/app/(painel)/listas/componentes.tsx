@@ -29,7 +29,15 @@ export function FormLista({
 
   function enviar() {
     iniciar(async () => {
-      const r = await enviarLista({ usuarioId, tipo, nome, servidor, login, senha, epg });
+      const r = await enviarLista({
+        usuarioId,
+        tipo,
+        nome,
+        servidor,
+        login,
+        senha,
+        epg,
+      });
       if (r.ok) {
         toast(r.mensagem);
         setNome("");
@@ -47,10 +55,15 @@ export function FormLista({
         <b>Enviar lista para um usuário</b>
       </div>
       <p className="adesc" style={{ margin: "0 0 10px" }}>
-        A lista aparece automaticamente no app da pessoa, marcada como &quot;Enviada pelo administrador&quot;.
+        A lista aparece automaticamente no app da pessoa, marcada como
+        &quot;Enviada pelo administrador&quot;.
       </p>
       <label className="al">Usuário</label>
-      <select className="ainput" value={usuarioId} onChange={(e) => setUsuarioId(e.target.value)}>
+      <select
+        className="ainput"
+        value={usuarioId}
+        onChange={(e) => setUsuarioId(e.target.value)}
+      >
         {usuarios.map((u) => (
           <option key={u.id} value={u.id}>
             @{u.usuario} — {u.nome}
@@ -60,13 +73,22 @@ export function FormLista({
       <label className="al">Tipo</label>
       <div className="aseg">
         {TIPOS.map((t) => (
-          <button key={t} className={tipo === t ? "on" : ""} onClick={() => setTipo(t)}>
+          <button
+            key={t}
+            className={tipo === t ? "on" : ""}
+            onClick={() => setTipo(t)}
+          >
             {t}
           </button>
         ))}
       </div>
       <label className="al">Nome da lista</label>
-      <input className="ainput" placeholder="ex.: Lista Principal" value={nome} onChange={(e) => setNome(e.target.value)} />
+      <input
+        className="ainput"
+        placeholder="ex.: Lista Principal"
+        value={nome}
+        onChange={(e) => setNome(e.target.value)}
+      />
       <label className="al">Servidor / URL</label>
       <input
         className="ainput"
@@ -77,7 +99,13 @@ export function FormLista({
       <div className="two">
         <div>
           <label className="al">Login da lista</label>
-          <input className="ainput" placeholder="usuário do provedor" autoComplete="off" value={login} onChange={(e) => setLogin(e.target.value)} />
+          <input
+            className="ainput"
+            placeholder="usuário do provedor"
+            autoComplete="off"
+            value={login}
+            onChange={(e) => setLogin(e.target.value)}
+          />
         </div>
         <div>
           <label className="al">Senha da lista</label>
@@ -92,8 +120,18 @@ export function FormLista({
         </div>
       </div>
       <label className="al">EPG (opcional)</label>
-      <input className="ainput" placeholder="https://…/epg.xml" value={epg} onChange={(e) => setEpg(e.target.value)} />
-      <button className="abtn pri" style={{ marginTop: 16 }} onClick={enviar} disabled={pendente || !usuarioId}>
+      <input
+        className="ainput"
+        placeholder="https://…/epg.xml"
+        value={epg}
+        onChange={(e) => setEpg(e.target.value)}
+      />
+      <button
+        className="abtn pri"
+        style={{ marginTop: 16 }}
+        onClick={enviar}
+        disabled={pendente || !usuarioId}
+      >
         <Icone nome="next" s />
         {pendente ? "Enviando…" : "Enviar para o app do usuário"}
       </button>
@@ -101,7 +139,17 @@ export function FormLista({
   );
 }
 
-export type LinhaLista = { usuarioId: string; usuario: string; nome: string; tipo: string; atualizada: string };
+export type LinhaLista = {
+  usuarioId: string;
+  usuario: string;
+  nome: string;
+  tipo: string;
+  atualizada: string;
+  /** Prompt 17: lista cadastrada pelo cliente (sem editar o conteúdo dele). */
+  doCliente: boolean;
+  nomeLista: string;
+  remocaoPedida: boolean;
+};
 
 export function TabelaListas({ linhas }: { linhas: LinhaLista[] }) {
   const toast = useToast();
@@ -133,22 +181,32 @@ export function TabelaListas({ linhas }: { linhas: LinhaLista[] }) {
                 </td>
                 <td>
                   <span className="ltag">{l.tipo}</span>
+                  {l.doCliente && <span className="adesc"> {l.nomeLista}</span>}
                 </td>
                 <td>{l.atualizada}</td>
                 <td className="r">
-                  <button
-                    className="abtn sm ghost"
-                    disabled={pendente}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      iniciar(async () => {
-                        const r = await atualizarLista(l.usuarioId);
-                        toast(r.ok ? r.mensagem : r.erro);
-                      });
-                    }}
-                  >
-                    Atualizar
-                  </button>
+                  {l.remocaoPedida && (
+                    <span className="pill vencendo" style={{ marginRight: 6 }}>
+                      Remoção pedida
+                    </span>
+                  )}
+                  {l.doCliente ? (
+                    <span className="pill bloqueado">Do cliente</span>
+                  ) : (
+                    <button
+                      className="abtn sm ghost"
+                      disabled={pendente}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        iniciar(async () => {
+                          const r = await atualizarLista(l.usuarioId);
+                          toast(r.ok ? r.mensagem : r.erro);
+                        });
+                      }}
+                    >
+                      Atualizar
+                    </button>
+                  )}
                 </td>
               </LinhaUsuario>
             ))

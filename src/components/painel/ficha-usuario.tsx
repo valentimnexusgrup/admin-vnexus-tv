@@ -136,29 +136,45 @@ export function FichaUsuario({ diasAviso }: { diasAviso: number }) {
       </div>
 
       <div className="dsec">
-        <h5>Lista enviada pelo administrador</h5>
+        <h5>{u.lista?.origem === "usuario" ? "Lista cadastrada pelo cliente" : "Lista enviada pelo administrador"}</h5>
         {u.lista ? (
           <>
+            {u.lista.pedido_remocao_em && (
+              <p className="adesc" style={{ margin: "0 0 8px" }}>
+                <span className="pill vencendo" style={{ marginRight: 6 }}>
+                  Remoção pedida
+                </span>
+                O cliente pediu a remoção desta lista em {fmtD(u.lista.pedido_remocao_em)}.
+              </p>
+            )}
+            <div className="kv">
+              <span>Nome</span>
+              <b>{u.lista.nome}</b>
+            </div>
             <div className="kv">
               <span>Tipo</span>
               <b>{u.lista.tipo}</b>
             </div>
+            {u.lista.campos.map((c) => (
+              <div className="kv" key={c.rotulo}>
+                <span>{c.rotulo}</span>
+                <b>{c.valor}</b>
+              </div>
+            ))}
             <div className="kv">
-              <span>Servidor</span>
-              <b>{u.lista.servidor}</b>
+              <span>Atualizada em</span>
+              <b>{fmtD(u.lista.atualizada_em)}</b>
             </div>
-            <div className="kv">
-              <span>Login / senha</span>
-              <b>{u.lista.temLogin ? "•••••• / ••••••" : "—"}</b>
-            </div>
-            <div className="two" style={{ marginTop: 8 }}>
-              <button className="abtn sm ghost" onClick={() => router.push(`/listas?para=${encodeURIComponent(u.usuario)}`)}>
-                Trocar lista
-              </button>
-              <button className="abtn sm ghost danger" disabled={pendente} onClick={() => executar(() => removerLista(u.id))}>
-                Remover
-              </button>
-            </div>
+            {u.lista.origem === "admin" ? (
+              <div className="two" style={{ marginTop: 8 }}>
+                <button className="abtn sm ghost" onClick={() => router.push(`/listas?para=${encodeURIComponent(u.usuario)}`)}>
+                  Trocar lista
+                </button>
+                <button className="abtn sm ghost danger" disabled={pendente} onClick={() => executar(() => removerLista(u.id))}>
+                  {u.lista.pedido_remocao_em ? "Remover lista" : "Remover"}
+                </button>
+              </div>
+            ) : null}
           </>
         ) : (
           <>

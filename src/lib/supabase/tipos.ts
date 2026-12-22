@@ -430,6 +430,8 @@ export type Database = {
         Row: {
           ativo: boolean
           atualizado_em: string
+          cifra_versao: number | null
+          credenciais_cifradas: string | null
           epg_url: string | null
           id: string
           login: string | null
@@ -437,13 +439,15 @@ export type Database = {
           origem: string
           senha: string | null
           tipo: string
-          url_servidor: string
+          url_servidor: string | null
           usuario_id: string
         }
         ComputedFields: never
         Insert: {
           ativo?: boolean
           atualizado_em?: string
+          cifra_versao?: number | null
+          credenciais_cifradas?: string | null
           epg_url?: string | null
           id?: string
           login?: string | null
@@ -451,12 +455,14 @@ export type Database = {
           origem?: string
           senha?: string | null
           tipo: string
-          url_servidor: string
+          url_servidor?: string | null
           usuario_id: string
         }
         Update: {
           ativo?: boolean
           atualizado_em?: string
+          cifra_versao?: number | null
+          credenciais_cifradas?: string | null
           epg_url?: string | null
           id?: string
           login?: string | null
@@ -464,7 +470,7 @@ export type Database = {
           origem?: string
           senha?: string | null
           tipo?: string
-          url_servidor?: string
+          url_servidor?: string | null
           usuario_id?: string
         }
         Relationships: [
@@ -477,6 +483,43 @@ export type Database = {
           },
           {
             foreignKeyName: "listas_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      listas_gravacoes: {
+        Row: {
+          acao: string
+          criado_em: string
+          id: number
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acao: string
+          criado_em?: string
+          id?: never
+          usuario_id: string
+        }
+        Update: {
+          acao?: string
+          criado_em?: string
+          id?: never
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listas_gravacoes_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "painel_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listas_gravacoes_usuario_id_fkey"
             columns: ["usuario_id"]
             isOneToOne: false
             referencedRelation: "perfis"
@@ -686,6 +729,76 @@ export type Database = {
           },
           {
             foreignKeyName: "pagamentos_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pedidos_remocao_lista: {
+        Row: {
+          criado_em: string
+          id: string
+          lista_id: string
+          plataforma: string | null
+          resolvido_em: string | null
+          resolvido_por: string | null
+          usuario_id: string
+          versao_app: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          id?: string
+          lista_id: string
+          plataforma?: string | null
+          resolvido_em?: string | null
+          resolvido_por?: string | null
+          usuario_id: string
+          versao_app?: string | null
+        }
+        Update: {
+          criado_em?: string
+          id?: string
+          lista_id?: string
+          plataforma?: string | null
+          resolvido_em?: string | null
+          resolvido_por?: string | null
+          usuario_id?: string
+          versao_app?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pedidos_remocao_lista_lista_id_fkey"
+            columns: ["lista_id"]
+            isOneToOne: false
+            referencedRelation: "listas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedidos_remocao_lista_resolvido_por_fkey"
+            columns: ["resolvido_por"]
+            isOneToOne: false
+            referencedRelation: "painel_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedidos_remocao_lista_resolvido_por_fkey"
+            columns: ["resolvido_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedidos_remocao_lista_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "painel_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedidos_remocao_lista_usuario_id_fkey"
             columns: ["usuario_id"]
             isOneToOne: false
             referencedRelation: "perfis"
@@ -1192,6 +1305,14 @@ export type Database = {
       }
     }
     Functions: {
+      admin_aparelhos_por_versao: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          aparelhos: number
+          plataforma: string
+          versao_app: string
+        }[]
+      }
       admin_aprovar_usuario: {
         Args: {
           p_plano_id?: string
@@ -1207,9 +1328,15 @@ export type Database = {
         Args: { p_motivo?: string; p_usuario_id: string }
         Returns: Json
       }
+      admin_cifrar_lista_existente: {
+        Args: { p_cifra_versao: number; p_cifrado: string; p_id: string }
+        Returns: boolean
+      }
       admin_conexao_usuario: { Args: { p_usuario_id: string }; Returns: Json }
       admin_definir_lista: {
         Args: {
+          p_cifra_versao?: number
+          p_credenciais_cifradas?: string
           p_epg_url?: string
           p_login?: string
           p_nome: string
@@ -1295,6 +1422,26 @@ export type Database = {
       admin_remover_lista: { Args: { p_usuario_id: string }; Returns: Json }
       admin_resumo_falhas: { Args: { p_dias?: number }; Returns: Json }
       admin_salvar_site_faq: { Args: { p_itens: Json }; Returns: undefined }
+      app_lista_apagar: { Args: { p_usuario_id: string }; Returns: Json }
+      app_lista_gravar: {
+        Args: {
+          p_cifra_versao: number
+          p_cifrado: string
+          p_nome: string
+          p_se_atualizado_em?: string
+          p_tipo: string
+          p_usuario_id: string
+        }
+        Returns: Json
+      }
+      app_lista_pedir_remocao: {
+        Args: {
+          p_plataforma: string
+          p_usuario_id: string
+          p_versao_app: string
+        }
+        Returns: Json
+      }
       calcular_status_mensalidade: {
         Args: {
           p_dias_aviso: number

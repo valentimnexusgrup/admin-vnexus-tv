@@ -5,7 +5,8 @@ import { exigirAdmin } from "@/lib/auth";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { emailDoUsuario } from "@/lib/usuario";
-import { fmtD, mascararServidor, NOME_TIPO_LISTA, NOME_PLATAFORMA } from "@/lib/formato";
+import { fmtD, NOME_TIPO_LISTA, NOME_PLATAFORMA } from "@/lib/formato";
+import { camposMascarados } from "@/lib/lista-da-conta";
 import type { Resultado } from "./acoes";
 
 export type Ficha = {
@@ -21,7 +22,15 @@ export type Ficha = {
   telas: number;
   vencimento: string | null;
   status_mensalidade: string | null;
-  lista: { tipo: string; servidor: string; temLogin: boolean } | null;
+  /** Prompt 17: lista da conta (do admin ou do cliente), com os campos já mascarados no servidor. */
+  lista: {
+    nome: string;
+    tipo: string;
+    origem: "admin" | "usuario";
+    atualizada_em: string;
+    campos: { rotulo: string; valor: string }[];
+    pedido_remocao_em: string | null;
+  } | null;
   aparelhos: { id: string; nome: string; assistindo: boolean; ultimo_acesso: string; versao_app: string | null }[];
   pagamentos: { id: string; pago_em: string; forma: string; valor: number }[];
   pagamentos_qtd: number;
@@ -42,17 +51,14 @@ export async function carregarFicha(usuario: string): Promise<Ficha | null> {
     .maybeSingle();
   if (!u?.id) return null;
 
-  const [perfil, plano, lista, aps, pags, cfg] = await Promise.all([
+  const [perfil, plano, lista, aps, pags, cfg, pedido] = await Promise.all([
     sb.from("perfis").select("observacoes").eq("id", u.id).maybeSingle(),
     u.plano_id ? sb.from("planos").select("preco").eq("id", u.plano_id).maybeSingle() : Promise.resolve({ data: null }),
     sb
       .from("listas")
-      .select("tipo, url_servidor, login")
+      .select("nome, tipo, origem, url_servidor, login, senha, epg_url, credenciais_cifradas, atualizado_em")
       .eq("usuario_id", u.id)
-      .eq("origem", "admin")
       .eq("ativo", true)
-      .order("atualizado_em", { ascending: false })
-      .limit(1)
       .maybeSingle(),
     sb
       .from("aparelhos")
@@ -67,6 +73,7 @@ export async function carregarFicha(usuario: string): Promise<Ficha | null> {
       .order("pago_em", { ascending: false })
       .limit(4),
     sb.from("config_app").select("valor").eq("chave", "telas_padrao").maybeSingle(),
+    sb.from("pedidos_remocao_lista").select("criado_em").eq("usuario_id", u.id).is("resolvido_em", null).maybeSingle(),
   ]);
   const { data: todosPags } = await sb.from("pagamentos").select("valor").eq("usuario_id", u.id);
 
@@ -86,9 +93,12 @@ export async function carregarFicha(usuario: string): Promise<Ficha | null> {
     status_mensalidade: u.status_mensalidade,
     lista: lista.data
       ? {
+          nome: lista.data.nome,
           tipo: NOME_TIPO_LISTA[lista.data.tipo] ?? lista.data.tipo,
-          servidor: mascararServidor(lista.data.url_servidor),
-          temLogin: !!lista.data.login,
+          origem: lista.data.origem === "usuario" ? "usuario" : "admin",
+          atualizada_em: lista.data.atualizado_em,
+          campos: camposMascarados(lista.data),
+          pedido_remocao_em: lista.data.origem === "admin" ? (pedido.data?.criado_em ?? null) : null,
         }
       : null,
     aparelhos: (aps.data ?? []).map((a) => ({
