@@ -78,6 +78,14 @@ export const carregarConfig = cache(async (): Promise<Config> => {
   return Object.fromEntries((data ?? []).map((l) => [l.chave, l.valor]));
 });
 
+/** Sugestões do app ainda não lidas (contador do menu, prompt 20). */
+export const contarSugestoesNaoLidas = cache(async (): Promise<number> => {
+  await exigirAdmin();
+  const sb = await criarClienteServidor();
+  const { count } = await sb.from("sugestoes").select("id", { count: "exact", head: true }).is("lida_em", null);
+  return count ?? 0;
+});
+
 export function cfgInt(cfg: Config, chave: string, padrao: number): number {
   const n = parseInt(cfg[chave] ?? "", 10);
   return Number.isFinite(n) ? n : padrao;

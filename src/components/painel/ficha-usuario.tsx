@@ -239,6 +239,18 @@ export function FichaUsuario({ diasAviso }: { diasAviso: number }) {
         <Anotacoes key={u.id} usuarioId={u.id} inicial={u.observacoes} />
       </div>
 
+      <div className="dsec">
+        <h5>Sugestões e problemas</h5>
+        <div className="kv">
+          <span>
+            Sugestões: {u.sugestoes} ({u.sugestoes_nao_lidas} {u.sugestoes_nao_lidas === 1 ? "não lida" : "não lidas"})
+          </span>
+          <button className="abtn sm ghost" onClick={() => router.push(`/sugestoes?cliente=${encodeURIComponent(u.usuario)}`)}>
+            Ver
+          </button>
+        </div>
+      </div>
+
       <FalhasFicha key={`falhas-${u.id}`} usuarioId={u.id} usuario={u.usuario} nome={u.nome} />
       <ConexaoFicha key={`conexao-${u.id}`} usuarioId={u.id} nome={u.nome || `@${u.usuario}`} />
       {desconectar && (

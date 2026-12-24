@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 
-const TABELAS = ["perfis", "mensalidades", "pagamentos", "listas", "aparelhos", "avisos", "planos", "config_app"];
+const TABELAS = ["perfis", "mensalidades", "pagamentos", "listas", "aparelhos", "avisos", "planos", "config_app", "sugestoes"];
 
 /** Intervalo mínimo entre duas recargas (junta rajadas de eventos). */
 const INTERVALO_MIN_MS = 5000;

@@ -10,15 +10,16 @@ import { useMenuMovel } from "@/components/painel/casca";
 type Props = {
   usuarios: number;
   pendentes: number;
+  sugestoes: number;
   admin: { nome: string; usuario: string };
 };
 
-export function MenuLateral({ usuarios, pendentes, admin }: Props) {
+export function MenuLateral({ usuarios, pendentes, sugestoes, admin }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const atual = itemDaRota(pathname).chave;
   const { fechar } = useMenuMovel();
-  const cnt: Record<string, number> = { users: usuarios, pending: pendentes };
+  const cnt: Record<string, number> = { users: usuarios, pending: pendentes, sugestoes };
   const iniciais =
     admin.nome
       .split(" ")
@@ -45,7 +46,7 @@ export function MenuLateral({ usuarios, pendentes, admin }: Props) {
           <Link key={m.chave} href={m.rota} className={atual === m.chave ? "on" : ""} onClick={fechar}>
             <Icone nome={m.icone} s />
             <span>{m.rotulo}</span>
-            {cnt[m.chave] ? <em className={m.chave === "pending" ? "hot" : ""}>{cnt[m.chave]}</em> : null}
+            {cnt[m.chave] ? <em className={m.chave === "pending" || m.chave === "sugestoes" ? "hot" : ""}>{cnt[m.chave]}</em> : null}
           </Link>
         ))}
       </nav>

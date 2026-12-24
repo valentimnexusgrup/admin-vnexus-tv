@@ -1126,6 +1126,65 @@ export type Database = {
         }
         Relationships: []
       }
+      sugestoes: {
+        Row: {
+          aparelho_id: string | null
+          criado_em: string
+          id: string
+          lida_em: string | null
+          lida_por: string | null
+          perfil_id: string
+          plataforma: string | null
+          texto: string
+          versao_app: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          aparelho_id?: string | null
+          criado_em?: string
+          id?: string
+          lida_em?: string | null
+          lida_por?: string | null
+          perfil_id: string
+          plataforma?: string | null
+          texto: string
+          versao_app?: string | null
+        }
+        Update: {
+          aparelho_id?: string | null
+          criado_em?: string
+          id?: string
+          lida_em?: string | null
+          lida_por?: string | null
+          perfil_id?: string
+          plataforma?: string | null
+          texto?: string
+          versao_app?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sugestoes_aparelho_id_fkey"
+            columns: ["aparelho_id"]
+            isOneToOne: false
+            referencedRelation: "aparelhos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sugestoes_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "painel_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sugestoes_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       versoes_app: {
         Row: {
           arquivo_chave: string | null
@@ -1391,6 +1450,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      admin_marcar_sugestao: {
+        Args: { p_id: string; p_lida: boolean }
+        Returns: undefined
+      }
       admin_preparar_exclusao: {
         Args: { p_apagar_pagamentos?: boolean; p_usuario_id: string }
         Returns: Json
@@ -1458,6 +1521,15 @@ export type Database = {
         Args: { p: string; p_so_novo?: boolean }
         Returns: boolean
       }
+      enviar_sugestao: {
+        Args: {
+          p_device_id?: string
+          p_plataforma?: string
+          p_texto: string
+          p_versao_app?: string
+        }
+        Returns: Json
+      }
       exigir_admin: { Args: Record<PropertyKey, never>; Returns: undefined }
       falha_inteiro: {
         Args: { p: Json; p_max: number; p_min: number }
@@ -1466,6 +1538,7 @@ export type Database = {
       falha_texto: { Args: { p: Json; p_limite: number }; Returns: string }
       hoje_br: { Args: Record<PropertyKey, never>; Returns: string }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      limpar_sugestoes: { Args: Record<PropertyKey, never>; Returns: number }
       migrar_device_id: {
         Args: { p_antigo: string; p_novo: string }
         Returns: Json

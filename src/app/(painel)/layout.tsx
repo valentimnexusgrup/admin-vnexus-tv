@@ -4,7 +4,7 @@ import { Cabecalho } from "@/components/painel/cabecalho";
 import { ProvedorToast } from "@/components/painel/toast";
 import { TempoReal } from "@/components/painel/tempo-real";
 import { ProvedorModalPagamento } from "@/components/painel/modal-pagamento";
-import { carregarConfig, carregarPlanos, carregarUsuarios, cfgInt, liberados } from "@/lib/dados";
+import { carregarConfig, carregarPlanos, carregarUsuarios, cfgInt, contarSugestoesNaoLidas, liberados } from "@/lib/dados";
 import { FichaUsuario } from "@/components/painel/ficha-usuario";
 import { Suspense } from "react";
 import { CascaPainel } from "@/components/painel/casca";
@@ -22,7 +22,12 @@ function dataPorExtenso() {
 export default async function LayoutPainel({ children }: LayoutProps<"/">) {
   const admin = await exigirAdmin();
 
-  const [todos, planos, cfg] = await Promise.all([carregarUsuarios(), carregarPlanos(), carregarConfig()]);
+  const [todos, planos, cfg, nSugestoes] = await Promise.all([
+    carregarUsuarios(),
+    carregarPlanos(),
+    carregarConfig(),
+    contarSugestoesNaoLidas(),
+  ]);
   const lib = liberados(todos);
   const nPend = todos.filter((u) => u.status === "pendente").length;
 
@@ -35,7 +40,7 @@ export default async function LayoutPainel({ children }: LayoutProps<"/">) {
         >
         <TempoReal />
         <div className="abody">
-          <MenuLateral usuarios={lib.length} pendentes={nPend} admin={admin} />
+          <MenuLateral usuarios={lib.length} pendentes={nPend} sugestoes={nSugestoes} admin={admin} />
           <main className="amain">
             <Cabecalho
               dataExtenso={dataPorExtenso()}

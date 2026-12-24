@@ -25,6 +25,20 @@ export function dadosDaLista(l: LinhaLista): DadosLista | null {
   return dadosDoTextoAberto(l);
 }
 
+/**
+ * Confere se a chave do servidor abre as listas salvas (prompt 20). Só diz se deu certo:
+ * o conteúdo é descartado e nada vai a log.
+ */
+export function chaveConfere(cifradas: string[]): "sim" | "não" | "sem listas para conferir" {
+  if (!cifradas.length) return "sem listas para conferir";
+  try {
+    cifradas.forEach((c) => decifrar(c));
+    return "sim";
+  } catch {
+    return "não";
+  }
+}
+
 /** Campos mascarados no servidor; o navegador nunca recebe o valor. */
 export function camposMascarados(l: LinhaLista): CampoMascarado[] {
   const d = dadosDaLista(l);

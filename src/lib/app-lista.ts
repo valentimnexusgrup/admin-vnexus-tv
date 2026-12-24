@@ -16,6 +16,28 @@ export function resposta(status: number, corpo: unknown) {
   return Response.json(corpo, { status, headers: SEM_CACHE });
 }
 
+/**
+ * Confere o `Authorization: Bearer <token do Supabase>`.
+ * O cliente devolvido age como o próprio usuário (RLS e `auth.uid()` dele).
+ */
+export async function loginDoToken(req: Request) {
+  const m = /^Bearer\s+(\S+)$/i.exec(req.headers.get("authorization") ?? "");
+  if (!m) return resposta(401, { erro: "sem_login" });
+  const token = m[1];
+  const sb = createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+  try {
+    const { data: c, error } = await sb.auth.getClaims(token);
+    const uid = error ? undefined : c?.claims?.sub;
+    if (uid) return { uid, sb };
+  } catch {
+    // token malformado
+  }
+  return resposta(401, { erro: "sem_login" });
+}
+
 export type Conta = { uid: string; adm: NonNullable<ReturnType<typeof criarClienteAdmin>> };
 
 /**
@@ -26,22 +48,9 @@ export async function contaComAcesso(req: Request): Promise<Conta | Response> {
   const adm = criarClienteAdmin();
   if (!adm || !chaveDisponivel()) return resposta(503, { erro: "indisponivel" });
 
-  const m = /^Bearer\s+(\S+)$/i.exec(req.headers.get("authorization") ?? "");
-  if (!m) return resposta(401, { erro: "sem_login" });
-  const token = m[1];
-
-  const sb = createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { headers: { Authorization: `Bearer ${token}` } },
-  });
-  let uid: string | undefined;
-  try {
-    const { data: c, error: eToken } = await sb.auth.getClaims(token);
-    uid = eToken ? undefined : c?.claims?.sub;
-  } catch {
-    uid = undefined; // token malformado
-  }
-  if (!uid) return resposta(401, { erro: "sem_login" });
+  const login = await loginDoToken(req);
+  if (login instanceof Response) return login;
+  const { uid, sb } = login;
 
   const deviceId = (req.headers.get("x-device-id") ?? "").trim();
   if (!deviceId || deviceId.length > 200) return resposta(403, { erro: "aparelho_nao_registrado" });

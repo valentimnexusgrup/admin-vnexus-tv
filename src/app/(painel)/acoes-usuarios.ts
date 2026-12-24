@@ -35,6 +35,9 @@ export type Ficha = {
   pagamentos: { id: string; pago_em: string; forma: string; valor: number }[];
   pagamentos_qtd: number;
   pagamentos_total: number;
+  /** Prompt 20: sugestões e problemas enviados pelo app (90 dias). */
+  sugestoes: number;
+  sugestoes_nao_lidas: number;
 };
 
 const FORMA: Record<string, string> = { pix: "Pix", dinheiro: "Dinheiro", cartao: "Cartão" };
@@ -51,7 +54,7 @@ export async function carregarFicha(usuario: string): Promise<Ficha | null> {
     .maybeSingle();
   if (!u?.id) return null;
 
-  const [perfil, plano, lista, aps, pags, cfg, pedido] = await Promise.all([
+  const [perfil, plano, lista, aps, pags, cfg, pedido, sug, sugNovas] = await Promise.all([
     sb.from("perfis").select("observacoes").eq("id", u.id).maybeSingle(),
     u.plano_id ? sb.from("planos").select("preco").eq("id", u.plano_id).maybeSingle() : Promise.resolve({ data: null }),
     sb
@@ -74,6 +77,8 @@ export async function carregarFicha(usuario: string): Promise<Ficha | null> {
       .limit(4),
     sb.from("config_app").select("valor").eq("chave", "telas_padrao").maybeSingle(),
     sb.from("pedidos_remocao_lista").select("criado_em").eq("usuario_id", u.id).is("resolvido_em", null).maybeSingle(),
+    sb.from("sugestoes").select("id", { count: "exact", head: true }).eq("perfil_id", u.id),
+    sb.from("sugestoes").select("id", { count: "exact", head: true }).eq("perfil_id", u.id).is("lida_em", null),
   ]);
   const { data: todosPags } = await sb.from("pagamentos").select("valor").eq("usuario_id", u.id);
 
@@ -116,6 +121,8 @@ export async function carregarFicha(usuario: string): Promise<Ficha | null> {
     })),
     pagamentos_qtd: todosPags?.length ?? 0,
     pagamentos_total: (todosPags ?? []).reduce((a, p) => a + Number(p.valor), 0),
+    sugestoes: sug.count ?? 0,
+    sugestoes_nao_lidas: sugNovas.count ?? 0,
   };
 }
 

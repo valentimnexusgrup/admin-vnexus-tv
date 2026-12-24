@@ -9,6 +9,8 @@ export const MENU: { chave: string; rotulo: string; icone: NomeIcone; rota: stri
   { chave: "users", rotulo: "Usuários", icone: "user", rota: "/usuarios" },
   // Função nova pedida pelo Eliel (10/12/2026, pedido nº 3); não existe no protótipo.
   { chave: "falhas", rotulo: "Falhas de reprodução", icone: "live", rota: "/falhas" },
+  // Função nova (prompt 20, PAI-09); não existe no protótipo.
+  { chave: "sugestoes", rotulo: "Sugestões e problemas", icone: "mic", rota: "/sugestoes" },
   { chave: "pending", rotulo: "Cadastros pendentes", icone: "bell", rota: "/cadastros" },
   { chave: "payments", rotulo: "Mensalidades", icone: "refresh", rota: "/mensalidades" },
   { chave: "lists", rotulo: "Listas enviadas", icone: "list", rota: "/listas" },

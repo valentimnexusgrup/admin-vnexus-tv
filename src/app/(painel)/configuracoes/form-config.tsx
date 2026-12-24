@@ -15,7 +15,7 @@ const REGRAS: [string, string, string, number[]][] = [
 ];
 
 /** Configurações do app (AV.config do protótipo). */
-export function FormConfig({ cfg, administradores }: { cfg: Cfg; administradores: string }) {
+export function FormConfig({ cfg, administradores, chaveListas }: { cfg: Cfg; administradores: string; chaveListas: string }) {
   const toast = useToast();
   const [pendente, iniciar] = useTransition();
   const [v, setV] = useState<Cfg>({
@@ -158,6 +158,14 @@ export function FormConfig({ cfg, administradores }: { cfg: Cfg; administradores
           <button className="abtn sm ghost" onClick={() => setConvidando(true)}>
             Convidar
           </button>
+        </div>
+        <div className={chaveListas === "não" ? "arow warn" : "arow"}>
+          <span>
+            <b>Chave das listas</b>
+            <span>
+              confere com as listas salvas: <b style={{ display: "inline" }}>{chaveListas}</b>
+            </span>
+          </span>
         </div>
         <button className="abtn pri" style={{ marginTop: 14 }} onClick={salvarTudo} disabled={pendente}>
           Salvar configurações
