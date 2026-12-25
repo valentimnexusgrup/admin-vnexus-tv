@@ -5,7 +5,7 @@ import { exigirAdmin } from "@/lib/auth";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { emailDoUsuario } from "@/lib/usuario";
-import { fmtD, NOME_TIPO_LISTA, NOME_PLATAFORMA } from "@/lib/formato";
+import { fmtD, NOME_TIPO_LISTA, NOME_PLATAFORMA, SO_CLIENTE } from "@/lib/formato";
 import { camposMascarados } from "@/lib/lista-da-conta";
 import type { Resultado } from "./acoes";
 
@@ -15,6 +15,8 @@ export type Ficha = {
   nome: string;
   whatsapp: string;
   status: string;
+  /** Conta de administrador (prompt 22): sem mensalidade, bloqueio nem exclusão. */
+  admin: boolean;
   desde: string;
   observacoes: string;
   plano_nome: string | null;
@@ -49,7 +51,7 @@ export async function carregarFicha(usuario: string): Promise<Ficha | null> {
   const sb = await criarClienteServidor();
   const { data: u } = await sb
     .from("painel_usuarios")
-    .select("id, usuario, nome, whatsapp, status, criado_em, aprovado_em, plano_id, plano_nome, telas_simultaneas, vencimento, status_mensalidade")
+    .select("id, usuario, nome, whatsapp, status, papel, criado_em, aprovado_em, plano_id, plano_nome, telas_simultaneas, vencimento, status_mensalidade")
     .eq("usuario", usuario)
     .maybeSingle();
   if (!u?.id) return null;
@@ -89,6 +91,7 @@ export async function carregarFicha(usuario: string): Promise<Ficha | null> {
     nome: u.nome ?? "",
     whatsapp: u.whatsapp ?? "",
     status: u.status ?? "",
+    admin: u.papel === "admin",
     desde: u.aprovado_em ?? u.criado_em ?? "",
     observacoes: perfil.data?.observacoes ?? "",
     plano_nome: u.plano_nome,
@@ -127,7 +130,7 @@ export async function carregarFicha(usuario: string): Promise<Ficha | null> {
 }
 
 async function usuarioDe(sb: Awaited<ReturnType<typeof criarClienteServidor>>, id: string) {
-  const { data } = await sb.from("perfis").select("usuario, status").eq("id", id).maybeSingle();
+  const { data } = await sb.from("perfis").select("usuario, status, papel").eq("id", id).maybeSingle();
   return data;
 }
 
@@ -137,6 +140,7 @@ export async function alternarBloqueio(usuarioId: string): Promise<Resultado> {
   const sb = await criarClienteServidor();
   const p = await usuarioDe(sb, usuarioId);
   if (!p) return { ok: false, erro: "Usuário não encontrado." };
+  if (p.papel === "admin") return { ok: false, erro: SO_CLIENTE + "." };
   if (p.status === "bloqueado") {
     const { error } = await sb.rpc("admin_aprovar_usuario", { p_usuario_id: usuarioId });
     if (error) return { ok: false, erro: error.message };

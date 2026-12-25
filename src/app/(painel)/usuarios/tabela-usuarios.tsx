@@ -18,6 +18,8 @@ export type LinhaTabela = {
   st: [ChaveStatus, string];
   telas: string;
   lista: string | null;
+  /** Conta de administrador (prompt 22): fora das contagens dos filtros. */
+  admin?: boolean;
 };
 
 const FILTROS = ["Todos", "Em dia", "Vencendo", "Vencidos", "Bloqueados"] as const;
@@ -31,9 +33,10 @@ export function TabelaUsuarios({ linhas, planos }: { linhas: LinhaTabela[]; plan
   const sel = useSearchParams().get("u");
 
   const busca = q.toLowerCase();
+  const clientes = linhas.filter((u) => !u.admin);
   const lista = linhas.filter(
     (u) =>
-      (filtro === "Todos" || u.st[0] === MAPA[filtro]) &&
+      (filtro === "Todos" || (!u.admin && u.st[0] === MAPA[filtro])) &&
       (u.usuario + u.nome + u.whatsapp).toLowerCase().includes(busca),
   );
 
@@ -46,7 +49,7 @@ export function TabelaUsuarios({ linhas, planos }: { linhas: LinhaTabela[]; plan
         </div>
         {FILTROS.map((f) => (
           <button key={f} className={filtro === f ? "achip on" : "achip"} onClick={() => setFiltro(f)}>
-            {f} <em>{f === "Todos" ? linhas.length : linhas.filter((u) => u.st[0] === MAPA[f]).length}</em>
+            {f} <em>{f === "Todos" ? clientes.length : clientes.filter((u) => u.st[0] === MAPA[f]).length}</em>
           </button>
         ))}
         <span className="sp" />

@@ -58,6 +58,28 @@ export const carregarUsuarios = cache(async (): Promise<UsuarioPainel[]> => {
   })) as UsuarioPainel[];
 });
 
+/**
+ * Contas de administrador (prompt 22). Separadas de `carregarUsuarios` de propósito: elas só
+ * aparecem na tabela de Usuários e no envio de lista, nunca nos números, Mensalidades ou Avisos.
+ */
+export const carregarAdmins = cache(async () => {
+  await exigirAdmin();
+  const sb = await criarClienteServidor();
+  const { data, error } = await sb
+    .from("painel_usuarios")
+    .select("id, usuario, nome, whatsapp, aparelhos_ativos")
+    .eq("papel", "admin")
+    .order("criado_em");
+  if (error) throw new Error("Não foi possível carregar os administradores: " + error.message);
+  return (data ?? []).map((u) => ({
+    id: u.id!,
+    usuario: u.usuario ?? "",
+    nome: u.nome ?? "",
+    whatsapp: u.whatsapp ?? "",
+    aparelhos_ativos: Number(u.aparelhos_ativos ?? 0),
+  }));
+});
+
 /** Planos ordenados por duração (Mensal, Trimestral, Anual…). */
 export const carregarPlanos = cache(async (): Promise<Plano[]> => {
   await exigirAdmin();

@@ -57,6 +57,11 @@ export function uStatus(u: BaseStatus, diasAviso: number, hoje = hojeISO()): [Ch
   return ["ativo", "Em dia"];
 }
 
+/** Marca da conta de administrador, no lugar do status da mensalidade (prompt 22). */
+export const ST_ADMIN: [ChaveStatus, string] = ["ativo", "Admin"];
+/** Dica dos botões desligados e recusa do servidor para conta de administrador. */
+export const SO_CLIENTE = "Não disponível para conta de administrador";
+
 /** Cor do avatar gerada pelo nome de usuário (uav do protótipo). */
 export function matiz(usuario: string): number {
   return [...usuario].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;

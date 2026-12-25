@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { exigirAdmin } from "@/lib/auth";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
-import { fmtD } from "@/lib/formato";
+import { fmtD, SO_CLIENTE } from "@/lib/formato";
 
 export type Resultado = { ok: true; mensagem: string } | { ok: false; erro: string };
 
@@ -16,12 +16,14 @@ function falha(e: { message?: string } | null | undefined, padrao: string): Resu
 export async function aprovarCadastro(usuarioId: string, planoId: string): Promise<Resultado> {
   await exigirAdmin();
   const sb = await criarClienteServidor();
-  const { data: perfil } = await sb.from("perfis").select("usuario").eq("id", usuarioId).maybeSingle();
+  const { data: perfil } = await sb.from("perfis").select("usuario, papel").eq("id", usuarioId).maybeSingle();
+  if (!perfil) return { ok: false, erro: "Cadastro não encontrado." };
+  if (perfil.papel === "admin") return { ok: false, erro: SO_CLIENTE + "." };
   const { error } = await sb.rpc("admin_aprovar_usuario", { p_usuario_id: usuarioId, p_plano_id: planoId });
   if (error) return falha(error, "Não foi possível aprovar.");
   const { data: m } = await sb.from("mensalidades").select("vencimento").eq("usuario_id", usuarioId).maybeSingle();
   revalidatePath("/", "layout");
-  return { ok: true, mensagem: `@${perfil?.usuario ?? ""} liberado · vence em ${fmtD(m?.vencimento)}` };
+  return { ok: true, mensagem: `@${perfil.usuario} liberado · vence em ${fmtD(m?.vencimento)}` };
 }
 
 /** Registra o pagamento (RPC no banco, numa transação). Se estava bloqueado, libera na hora. */
@@ -34,8 +36,9 @@ export async function registrarPagamento(
   const sb = await criarClienteServidor();
   const [{ data: plano }, { data: perfil }] = await Promise.all([
     sb.from("planos").select("preco").eq("id", planoId).maybeSingle(),
-    sb.from("perfis").select("usuario, status").eq("id", usuarioId).maybeSingle(),
+    sb.from("perfis").select("usuario, status, papel").eq("id", usuarioId).maybeSingle(),
   ]);
+  if (perfil?.papel === "admin") return { ok: false, erro: SO_CLIENTE + "." };
   if (!plano || !perfil) return { ok: false, erro: "Usuário ou plano não encontrado." };
 
   const { data, error } = await sb.rpc("admin_registrar_pagamento", {

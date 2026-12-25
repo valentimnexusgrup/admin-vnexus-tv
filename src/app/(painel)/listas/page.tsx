@@ -1,13 +1,14 @@
 import { criarClienteServidor } from "@/lib/supabase/server";
-import { carregarUsuarios, liberados } from "@/lib/dados";
+import { carregarAdmins, carregarUsuarios, liberados } from "@/lib/dados";
 import { difDias, diaISO, hojeISO, NOME_TIPO_LISTA } from "@/lib/formato";
 import { FormLista, TabelaListas } from "./componentes";
 
 export default async function PaginaListas({ searchParams }: PageProps<"/listas">) {
   const { para: u } = await searchParams;
   const sb = await criarClienteServidor();
-  const [todos, { data: listas }, { data: pedidos }] = await Promise.all([
+  const [todos, admins, { data: listas }, { data: pedidos }] = await Promise.all([
     carregarUsuarios(),
+    carregarAdmins(),
     sb
       .from("listas")
       // Prompt 17: também as listas cadastradas pelo cliente (só nome, tipo, @usuario e data).
@@ -24,11 +25,13 @@ export default async function PaginaListas({ searchParams }: PageProps<"/listas"
     const d = difDias(diaISO(ts), hoje);
     return d <= 0 ? "hoje" : `há ${d} ${d === 1 ? "dia" : "dias"}`;
   };
-  const inicial = lib.find((x) => x.usuario === u)?.id ?? lib[0]?.id ?? "";
+  // Prompt 22: a conta de administrador também pode receber lista (fica no fim da escolha).
+  const destinos = [...lib, ...admins].map((x) => ({ id: x.id, usuario: x.usuario, nome: x.nome }));
+  const inicial = destinos.find((x) => x.usuario === u)?.id ?? destinos[0]?.id ?? "";
 
   return (
     <div className="agrid g2">
-      <FormLista key={inicial} usuarios={lib.map((x) => ({ id: x.id, usuario: x.usuario, nome: x.nome }))} inicial={inicial} />
+      <FormLista key={inicial} usuarios={destinos} inicial={inicial} />
       <TabelaListas
         linhas={(listas ?? []).map((l) => ({
           usuarioId: l.usuario_id,

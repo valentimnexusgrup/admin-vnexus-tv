@@ -9,7 +9,7 @@ import { BotaoPagamento, BotaoWhatsApp } from "@/components/painel/botoes";
 import { useToast } from "@/components/painel/toast";
 import { FalhasFicha } from "@/components/painel/falhas-ficha";
 import { ConexaoFicha } from "@/components/painel/conexao-ficha";
-import { brl, difDias, fmtD, hojeISO, quando, uStatus } from "@/lib/formato";
+import { brl, difDias, fmtD, hojeISO, quando, SO_CLIENTE, ST_ADMIN, uStatus } from "@/lib/formato";
 import {
   alternarBloqueio,
   carregarFicha,
@@ -68,7 +68,8 @@ export function FichaUsuario({ diasAviso }: { diasAviso: number }) {
   if (!usuario || !ficha || ficha.usuario !== usuario) return null;
   const u = ficha;
   const hoje = hojeISO();
-  const st = uStatus(u, diasAviso, hoje);
+  const st = u.admin ? ST_ADMIN : uStatus(u, diasAviso, hoje);
+  const soCliente = u.admin ? SO_CLIENTE : undefined;
   const d = u.vencimento ? difDias(hoje, u.vencimento) : null;
 
   const executar = (acao: () => Promise<Resultado>) =>
@@ -87,7 +88,7 @@ export function FichaUsuario({ diasAviso }: { diasAviso: number }) {
         <div style={{ flex: 1 }}>
           <b>@{u.usuario}</b>
           <span>
-            {u.nome} · cliente desde {fmtD(u.desde)}
+            {u.nome} · {u.admin ? "administrador" : "cliente"} desde {fmtD(u.desde)}
           </span>
         </div>
         <button className="aicon" onClick={fechar} aria-label="Fechar">
@@ -95,19 +96,20 @@ export function FichaUsuario({ diasAviso }: { diasAviso: number }) {
         </button>
       </div>
 
-      <div className="adacts">
+      <div className="adacts" style={u.admin ? { flexWrap: "wrap" } : undefined}>
         <Pilula st={st} />
         <span className="sp" />
         <BotaoWhatsApp usuario={u.usuario} whatsapp={u.whatsapp} />
         <button
           className={u.status === "bloqueado" ? "abtn sm ok" : "abtn sm ghost danger"}
-          disabled={pendente}
+          disabled={pendente || u.admin}
+          title={soCliente}
           onClick={() => executar(() => alternarBloqueio(u.id))}
         >
           {u.status === "bloqueado" ? "Desbloquear" : "Bloquear"}
         </button>
-        {u.status === "bloqueado" && (
-          <button className="abtn sm ghost danger" disabled={pendente} onClick={() => setExcluindo(true)}>
+        {(u.status === "bloqueado" || u.admin) && (
+          <button className="abtn sm ghost danger" disabled={pendente || u.admin} title={soCliente} onClick={() => setExcluindo(true)}>
             Excluir conta
           </button>
         )}
@@ -129,7 +131,7 @@ export function FichaUsuario({ diasAviso }: { diasAviso: number }) {
           <span>WhatsApp</span>
           <b>{u.whatsapp || "—"}</b>
         </div>
-        <BotaoPagamento usuarioId={u.id} className="abtn pri" style={{ width: "100%", marginTop: 10 }}>
+        <BotaoPagamento usuarioId={u.id} className="abtn pri" style={{ width: "100%", marginTop: 10 }} desligado={soCliente}>
           <Icone nome="plus" s />
           Registrar pagamento
         </BotaoPagamento>
@@ -191,7 +193,7 @@ export function FichaUsuario({ diasAviso }: { diasAviso: number }) {
 
       <div className="dsec">
         <h5>
-          Aparelhos ({u.aparelhos.length} de {u.telas})
+          Aparelhos ({u.admin ? `${u.aparelhos.length}, sem limite` : `${u.aparelhos.length} de ${u.telas}`})
         </h5>
         {u.aparelhos.length ? (
           u.aparelhos.map((a) => (

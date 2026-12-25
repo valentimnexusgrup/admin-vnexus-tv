@@ -41,17 +41,22 @@ export function BotaoPagamento({
   className = "abtn sm",
   children = "Registrar pagamento",
   style,
+  desligado,
 }: {
   usuarioId?: string;
   className?: string;
   children?: ReactNode;
   style?: React.CSSProperties;
+  /** Motivo: deixa o botão desligado e vira a dica. */
+  desligado?: string;
 }) {
   const abrir = useModalPagamento();
   return (
     <button
       className={className}
       style={style}
+      disabled={!!desligado}
+      title={desligado}
       onClick={(e) => {
         e.stopPropagation();
         abrir(usuarioId);
